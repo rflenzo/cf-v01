@@ -1,0 +1,4217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CF-V01" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>CF-V01 • Controle Financeiro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f1629;
+      --surface-2: #182238;
+      --border: #1e2b45;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #059669;
+      --primary-bright: #10b981;
+      --green: #22c55e;
+      --red: #fb7185;
+      --amber: #fbbf24;
+      --blue: #60a5fa;
+      --purple: #a5b4fc;
+      --radius: 16px;
+      --shadow: 0 12px 32px rgba(0,0,0,0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      line-height: 1.45;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 236px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 22px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 40;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      padding: 4px 10px 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .brand-badge {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      display: grid; place-items: center;
+      font-weight: 800; color: #fff; font-size: 15px;
+    }
+    .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand span { font-size: 11px; color: var(--muted); display: block; }
+
+    .cta-new {
+      margin: 4px 0 12px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      font-weight: 700;
+      padding: 12px 14px;
+      border: none; border-radius: 11px;
+      cursor: pointer; font-size: 14px;
+      transition: transform 0.15s, opacity 0.15s;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.25);
+    }
+    .cta-new:hover { opacity: 0.93; transform: translateY(-1px); }
+
+    .nav-btn {
+      display: flex; align-items: center; gap: 10px;
+      padding: 11px 13px;
+      border: none; border-radius: 10px;
+      background: transparent; color: var(--muted);
+      font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: 0.18s;
+      text-align: left; width: 100%;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    .nav-btn.active { background: rgba(16, 185, 129, 0.16); color: var(--primary-bright); }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .sidebar-footer strong { color: var(--text); display: block; margin-bottom: 3px; }
+
+    /* Main */
+    .main {
+      margin-left: 236px;
+      flex: 1;
+      padding: 24px 28px 96px;
+      max-width: 1480px;
+      width: 100%;
+    }
+
+    .topbar {
+      display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 20px;
+    }
+    .topbar h2 { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
+    .topbar-controls { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+
+    /* Seletor de Período (sem corte de data no mobile/desktop) */
+    .cycle-pill {
+      position: relative;
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: 10px;
+      font-size: 13px; color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      height: 36px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .cycle-pill:hover { background: var(--surface-2); border-color: #33486e; }
+    .cycle-pill strong { color: var(--text); font-weight: 700; font-size: 13px; }
+    .month-caret { color: var(--muted); font-size: 11px; margin-left: 1px; }
+    .month-native-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      color-scheme: dark;
+    }
+
+    /* Botão Olho (Privacidade) */
+    .eye-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: 0.15s;
+    }
+    .eye-btn:hover { background: var(--surface-2); border-color: #33486e; }
+    .eye-btn.hidden-active {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: var(--primary-bright);
+    }
+
+    /* Views & Sub-views */
+    .view, .dash-subview, .cfg-subview { display: none; animation: fadeIn 0.2s ease; }
+    .view.active, .dash-subview.active, .cfg-subview.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    /* ==================== TOPO DO DASHBOARD ==================== */
+    .hero-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 18px 16px;
+      min-height: 176px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.18s, transform 0.15s;
+    }
+    .hero-card.clickable { cursor: pointer; }
+    .hero-card.clickable:hover { border-color: #33486e; transform: translateY(-2px); }
+
+    .hero-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .hero-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+    .hero-icon { font-size: 16px; line-height: 1; }
+    .hero-body { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+    .hero-val { font-size: 25px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+    .hero-val.white { color: #ffffff; }
+    .hero-val.rose { color: var(--red); }
+    .hero-val.purple { color: var(--purple); }
+    .hero-val.amber { color: var(--amber); }
+    .hero-val.blue { color: var(--blue); }
+
+    .hero-sub { font-size: 12px; color: var(--muted); line-height: 1.38; }
+    .hero-sub.green { color: #34d399; font-weight: 500; }
+    .hero-sub.amber { color: var(--amber); font-weight: 600; }
+    .hero-note { font-size: 11.5px; color: #7c8ba4; line-height: 1.35; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+    .pill-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 12px; border-radius: 9px;
+      font-size: 12px; font-weight: 700; font-family: inherit;
+      cursor: pointer; transition: 0.15s;
+    }
+    .pill-btn.pay { background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(251, 113, 133, 0.45); color: #fda4af; }
+    .pill-btn.pay:hover { background: rgba(244, 63, 94, 0.3); color: #fff; }
+    .pill-btn.view-dark { background: rgba(30, 41, 59, 0.85); border: 1px solid #334155; color: #e2e8f0; }
+    .pill-btn.view-dark:hover { background: #26354d; }
+    .pill-btn.view-purple { background: rgba(99, 102, 241, 0.18); border: 1px solid rgba(165, 180, 252, 0.45); color: #c7d2fe; }
+    .pill-btn.view-purple:hover { background: rgba(99, 102, 241, 0.32); color: #fff; }
+
+    /* ==================== BARRA DE SUB-ABAS DO DASHBOARD (4 EM 1 FILEIRA) ==================== */
+    .subtabs-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 6px;
+      display: grid;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+    .subtabs-bar.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    .subtab-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 10px;
+      border: none; border-radius: 10px;
+      background: transparent; color: #cbd5e1;
+      font-family: inherit; font-size: 13.5px; font-weight: 700;
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .subtab-btn:hover { background: rgba(255,255,255,0.05); color: #fff; }
+    .subtab-btn.active {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+    }
+    .subtab-btn .tab-icon { font-size: 16px; line-height: 1; flex-shrink: 0; }
+    .subtab-btn .tab-label { line-height: 1.2; }
+
+    /* ==================== SUB-ABAS DE CONFIGURAÇÕES (4 QUADRADOS SEPARADOS NA HORIZONTAL) ==================== */
+    .cfg-tiles-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+      max-width: 600px;
+    }
+    .cfg-tile-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 8px;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .cfg-tile-btn:hover {
+      background: var(--surface-2);
+      border-color: #33486e;
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+    .cfg-tile-btn.active {
+      background: linear-gradient(135deg, #059669, #10b981);
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.3);
+    }
+    .cfg-tile-icon { font-size: 24px; line-height: 1; }
+    .cfg-tile-label { line-height: 1.2; }
+
+    /* ==================== CARDS DE ASSINATURAS / FIXOS & ATALHOS ==================== */
+    .sub-list-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sub-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 14px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sub-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .sub-item-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .sub-item-title span:last-child {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sub-item-val {
+      font-size: 16px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .sub-item-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .sub-item-actions {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 7px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(30, 43, 69, 0.85);
+    }
+
+    /* Atalhos no Modal de Novo Lançamento */
+    .tx-shortcuts-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .tx-shortcuts-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .tx-shortcuts-link {
+      background: none;
+      border: none;
+      color: var(--primary-bright);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+    .tx-shortcuts-link:hover { text-decoration: underline; }
+    .tx-shortcuts-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+    .shortcut-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .shortcut-chip:hover {
+      border-color: var(--primary-bright);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .shortcut-chip.active {
+      border-color: var(--primary-bright);
+      background: rgba(16, 185, 129, 0.22);
+      color: #ffffff;
+    }
+    .shortcut-chip-meta {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* ==================== CARDS, GRÁFICOS E LISTAS ==================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 21px; font-weight: 800; margin-top: 6px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .warn { color: var(--amber); }
+    .info { color: var(--blue); }
+    .purp { color: var(--purple); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px; }
+    .grid-3 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; margin-bottom: 18px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .grid-2 .card, .grid-3 .card { margin-bottom: 0; }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px; gap: 10px; flex-wrap: wrap;
+    }
+    .card-title { font-size: 15px; font-weight: 700; }
+    .card-sub { font-size: 12px; color: var(--muted); }
+    .chart-box { position: relative; height: 270px; width: 100%; }
+
+    /* Progress Bars */
+    .budget-item { margin-bottom: 14px; }
+    .budget-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; gap: 8px; }
+    .progress-track { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+    /* Caixinhas Grid */
+    .caixinhas-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .cx-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cx-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .cx-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .cx-val { font-size: 22px; font-weight: 800; color: var(--blue); }
+    .cx-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+
+    /* Subcategoria chips (agrupamento sem repetição) */
+    .sub-chips-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+    .sub-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .sub-chip .meta-tag {
+      font-size: 11px;
+      color: var(--primary-bright);
+      background: rgba(16, 185, 129, 0.14);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-weight: 600;
+    }
+    .sub-chip-del {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      padding: 0 2px;
+      transition: color 0.15s;
+    }
+    .sub-chip-del:hover { color: var(--red); }
+
+    /* Danger / Reset Box */
+    .reset-box {
+      background: rgba(244, 63, 94, 0.06);
+      border: 1px solid rgba(251, 113, 133, 0.3);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .check-option {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+      padding: 5px 0;
+    }
+    .check-option input { width: 16px; height: 16px; accent-color: var(--primary-bright); cursor: pointer; }
+
+    /* Extrato / Lançamentos */
+    .filters-bar {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      margin-bottom: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 14px;
+      border-radius: var(--radius);
+    }
+    .filters-bar input, .filters-bar select {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    .filters-bar input[type="search"] { flex: 1; min-width: 190px; }
+
+    .date-group { margin-bottom: 16px; }
+    .date-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 14px;
+      background: rgba(24, 34, 56, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 10px 10px 0 0;
+      font-size: 13px; font-weight: 700;
+    }
+    .tx-list {
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 10px 10px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .tx-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 15px;
+      border-bottom: 1px solid rgba(30, 43, 69, 0.7);
+    }
+    .tx-row:last-child { border-bottom: none; }
+    .tx-main { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .tx-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .tx-desc { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tx-meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 6px;
+      font-size: 11px; font-weight: 600;
+      background: var(--surface-2); color: var(--muted);
+    }
+    .badge.credit { background: rgba(139, 92, 246, 0.2); color: #c4b5fd; }
+    .badge.paid { background: rgba(34, 197, 94, 0.16); color: #86efac; }
+    .badge.open { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .badge.info { background: rgba(96, 165, 250, 0.18); color: #93c5fd; }
+    .tx-val { font-size: 14.5px; font-weight: 700; text-align: right; white-space: nowrap; }
+
+    /* Buttons & Forms */
+    .btn {
+      padding: 9px 14px; border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text);
+      font-family: inherit; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: 0.15s;
+    }
+    .btn:hover { background: #233252; }
+    .btn-primary { background: var(--primary-bright); color: #022c22; border-color: transparent; font-weight: 700; }
+    .btn-primary:hover { background: var(--primary); color: #fff; }
+    .btn-danger { background: rgba(244, 63, 94, 0.15); color: #fda4af; border-color: rgba(244, 63, 94, 0.35); }
+    .btn-danger:hover { background: #e11d48; color: #fff; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .field input, .field select {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      color-scheme: dark;
+    }
+    .field input:focus, .field select:focus { border-color: var(--primary-bright); }
+
+    .type-toggle {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: var(--surface-2); padding: 4px; border-radius: 10px;
+    }
+    .type-opt {
+      padding: 9px; border: none; border-radius: 8px;
+      background: transparent; color: var(--muted);
+      font-weight: 700; cursor: pointer; font-size: 13px;
+      transition: 0.15s;
+    }
+    .type-opt.active-saida { background: rgba(244, 63, 94, 0.22); color: #fda4af; }
+    .type-opt.active-entrada { background: rgba(34, 197, 94, 0.22); color: #86efac; }
+    .type-opt.active-credit { background: rgba(139, 92, 246, 0.28); color: #ddd6fe; }
+
+    .credit-preview {
+      grid-column: 1 / -1;
+      background: rgba(139, 92, 246, 0.12);
+      border: 1px solid rgba(139, 92, 246, 0.35);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #ddd6fe;
+      display: none;
+    }
+
+    /* Multi-subcategory rows */
+    .subcat-list { display: flex; flex-direction: column; gap: 8px; }
+    .subcat-row { display: grid; grid-template-columns: 1.4fr 1fr auto; gap: 8px; align-items: center; }
+    .subcat-row input {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      padding: 9px 11px; border-radius: 9px; font-size: 13px; font-family: inherit; outline: none; width: 100%;
+    }
+    .subcat-row input:focus { border-color: var(--primary-bright); }
+    .helper-hint { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Person chips (Me Devem) */
+    .person-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .person-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 13px 15px;
+    }
+    .person-name { font-size: 14px; font-weight: 700; }
+    .person-val { font-size: 18px; font-weight: 800; color: var(--amber); margin-top: 4px; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 12px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      backdrop-filter: blur(4px);
+      display: none; place-items: center;
+      z-index: 80; padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    #txModal { z-index: 90; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%; max-width: 580px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      max-height: 92vh; overflow-y: auto;
+    }
+    .modal.wide { max-width: 760px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .modal-head h3 { font-size: 17px; font-weight: 800; }
+    .close-x { background: none; border: none; color: var(--muted); font-size: 24px; cursor: pointer; line-height: 1; }
+
+    /* Loader & Toast */
+    .loader {
+      position: fixed; inset: 0; background: rgba(7,11,20,0.72);
+      display: none; place-items: center; z-index: 100;
+      flex-direction: column; gap: 12px;
+    }
+    .loader.show { display: flex; }
+    .spinner {
+      width: 38px; height: 38px; border: 3px solid var(--border);
+      border-top-color: var(--primary-bright); border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--surface-2); border: 1px solid var(--primary-bright);
+      color: var(--text); padding: 12px 18px; border-radius: 11px;
+      font-size: 13px; font-weight: 600; box-shadow: var(--shadow);
+      transform: translateY(120px); opacity: 0; transition: 0.25s;
+      z-index: 120;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .empty-state { text-align: center; padding: 34px 20px; color: var(--muted); font-size: 14px; }
+
+    /* Responsive */
+    .mobile-nav { display: none; }
+    @media (max-width: 1220px) {
+      .hero-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); }
+    }
+    @media (max-width: 960px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; padding: 14px 12px 100px; }
+      .grid-2, .grid-3, .form-grid { grid-template-columns: 1fr; }
+
+      .topbar { gap: 10px; margin-bottom: 14px; }
+      .topbar-controls { width: 100%; justify-content: flex-start; gap: 7px; }
+      .cycle-pill { padding: 6px 10px; font-size: 12.5px; }
+      .cycle-pill strong { font-size: 12.5px; }
+      .topbar-controls .btn { padding: 7px 11px; font-size: 12.5px; height: 36px; white-space: nowrap; }
+
+      /* Layout Mobile dos 5 cards do topo (2x2 + 5º card largura total) */
+      .hero-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .hero-card {
+        padding: 14px 13px 13px;
+        min-height: 158px;
+        border-radius: 14px;
+      }
+      .hero-card:nth-child(5) {
+        grid-column: 1 / -1;
+        min-height: auto;
+        padding: 14px 15px;
+      }
+      .hero-label { font-size: 10.5px; letter-spacing: 0.03em; }
+      .hero-icon { font-size: 15px; flex-shrink: 0; }
+      .hero-body { margin-top: 10px; gap: 5px; }
+      .hero-val { font-size: 20px; }
+      .hero-sub { font-size: 11px; line-height: 1.32; }
+      .hero-note { font-size: 10.5px; line-height: 1.3; }
+      .hero-actions { gap: 6px; margin-top: 6px; }
+      .pill-btn { padding: 5px 9px; font-size: 11px; border-radius: 8px; white-space: nowrap; }
+
+      /* Dashboard: 4 ícones em uma única fileira horizontal */
+      .subtabs-bar.cols-4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+        padding: 5px;
+        margin-bottom: 16px;
+      }
+      .subtabs-bar.cols-4 .subtab-btn {
+        flex-direction: column;
+        gap: 4px;
+        padding: 9px 4px;
+        font-size: 10.5px;
+        text-align: center;
+      }
+      .subtabs-bar.cols-4 .tab-icon { font-size: 18px; }
+
+      /* Configurações: 4 quadrados separados na horizontal */
+      .cfg-tiles-grid {
+        max-width: 100%;
+        gap: 8px;
+        margin-bottom: 18px;
+      }
+      .cfg-tile-btn {
+        aspect-ratio: 1 / 1;
+        min-height: 0;
+        padding: 8px 4px;
+        gap: 6px;
+        font-size: 11px;
+        border-radius: 13px;
+      }
+      .cfg-tile-icon { font-size: 21px; }
+
+      .sub-item { padding: 13px; }
+      .sub-item-actions { justify-content: space-between; }
+      .sub-item-actions .btn { flex: 1; text-align: center; }
+      .sub-item-actions .btn-danger { flex: 0 0 auto; padding: 6px 12px; }
+
+      .mobile-nav {
+        display: grid; grid-template-columns: repeat(3, 1fr);
+        position: fixed; inset: auto 0 0 0;
+        background: var(--surface); border-top: 1px solid var(--border);
+        padding: 9px 6px; z-index: 60;
+      }
+      .mobile-nav button {
+        background: none; border: none; color: var(--muted);
+        font-size: 11px; font-weight: 600; display: flex;
+        flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+      }
+      .mobile-nav button span { font-size: 18px; }
+      .mobile-nav button.active { color: var(--primary-bright); }
+      .mobile-fab {
+        position: fixed; bottom: 72px; right: 16px; z-index: 65;
+        width: 54px; height: 54px; border-radius: 50%;
+        border: none; background: linear-gradient(135deg, #10b981, #059669);
+        color: #fff; font-size: 26px; font-weight: 800;
+        box-shadow: var(--shadow); cursor: pointer;
+      }
+    }
+    @media (min-width: 961px) { .mobile-fab { display: none; } }
+    #apiConfigModal { z-index: 110; }
+    .pwa-install-btn { display: none; }
+    @supports (padding: env(safe-area-inset-bottom)) {
+      body { padding-top: env(safe-area-inset-top); }
+      .mobile-nav { padding-bottom: calc(9px + env(safe-area-inset-bottom)); }
+      .mobile-fab { bottom: calc(72px + env(safe-area-inset-bottom)); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SIDEBAR DESKTOP -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-badge">CF</div>
+      <div>
+        <h1>CF-V01</h1>
+        <span>Controle Financeiro</span>
+      </div>
+    </div>
+
+    <button class="cta-new" onclick="openTxModal()">+ Novo Lançamento</button>
+
+    <button class="nav-btn active" data-view="dashboard" onclick="switchView('dashboard')">📊 Dashboard</button>
+    <button class="nav-btn" data-view="extrato" onclick="switchView('extrato')">📅 Lançamentos</button>
+    <button class="nav-btn" data-view="config" onclick="switchView('config')">⚙️ Configurações</button>
+
+    <div class="sidebar-footer" id="sidebarCycleInfo">
+      <strong>Ciclo do Cartão</strong>
+      Carregando...
+    </div>
+  </aside>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h2 id="pageTitle">Dashboard</h2>
+        <div id="cycleRangeLabel" style="font-size:12px; color:var(--muted); margin-top:2px;"></div>
+      </div>
+
+      <div class="topbar-controls">
+        <button id="btnPrivacyToggle" class="eye-btn" onclick="togglePrivacyMode()" title="Ocultar / mostrar valores"></button>
+        <div class="cycle-pill" title="Selecionar período">
+          <span>Período:</span>
+          <strong id="globalMonthDisplay">--/----</strong>
+          <span class="month-caret">▾</span>
+          <input type="month" id="globalMonth" class="month-native-overlay" onchange="onPeriodChange()" onclick="openNativePicker(this)" />
+        </div>
+        <button id="btnInstallPwa" class="btn btn-primary pwa-install-btn" onclick="installPwaApp()" title="Instalar aplicativo">📲 Instalar</button>
+        <button class="eye-btn" onclick="openApiConfigModal()" title="Configurar conexão / PIN">🔗</button>
+        <button class="btn" onclick="loadData()" title="Sincronizar com CF-V01">↻ Atualizar</button>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="view active">
+      <!-- TOPO: 5 CARDS PRINCIPAIS -->
+      <div class="hero-kpi-grid" id="heroKpiGrid"></div>
+
+      <!-- LINHA DE ABAS INTERNAS DO DASHBOARD (4 ÍCONES EM 1 FILEIRA HORIZONTAL) -->
+      <div class="subtabs-bar cols-4">
+        <button class="subtab-btn active" data-subtab="graficos" onclick="switchDashSubtab('graficos')">
+          <span class="tab-icon">⚡</span>
+          <span class="tab-label">Gráficos</span>
+        </button>
+        <button class="subtab-btn" data-subtab="fixos" onclick="switchDashSubtab('fixos')">
+          <span class="tab-icon">🔁</span>
+          <span class="tab-label">Fixos</span>
+        </button>
+        <button class="subtab-btn" data-subtab="medevem" onclick="switchDashSubtab('medevem')">
+          <span class="tab-icon">🤝</span>
+          <span class="tab-label">Me Devem</span>
+        </button>
+        <button class="subtab-btn" data-subtab="caixinhas" onclick="switchDashSubtab('caixinhas')">
+          <span class="tab-icon">🎯</span>
+          <span class="tab-label">Caixinhas</span>
+        </button>
+      </div>
+
+      <!-- SUB-JANELA 1: DIA A DIA & GRÁFICOS (ORDEM: 1º Categoria, 2º Subcategorias, 3º Entradas vs Saídas) -->
+      <div id="dash-sub-graficos" class="dash-subview active">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Gastos por Categoria</div>
+                <div class="card-sub">Distribuição percentual no período</div>
+              </div>
+            </div>
+            <div class="chart-box"><canvas id="chartCategories"></canvas></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Top Subcategorias de Gasto</div>
+                <div class="card-sub">Detalhamento de onde o dinheiro foi aplicado</div>
+              </div>
+            </div>
+            <div class="chart-box"><canvas id="chartSubcategories"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Entradas vs. Saídas (Últimos 6 ciclos)</div>
+                <div class="card-sub" id="cashflowSummarySub">Comparativo mensal de fluxo financeiro</div>
+              </div>
+            </div>
+            <div class="chart-box"><canvas id="chartCashflow"></canvas></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Limites de Gasto do Ciclo (Opcional)</div>
+                <div class="card-sub">Exibe apenas categorias/metas onde você definiu teto</div>
+              </div>
+            </div>
+            <div id="budgetList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-JANELA 2: FIXOS DO MÊS (ASSINATURAS MENSAIS) -->
+      <div id="dash-sub-fixos" class="dash-subview">
+        <div class="kpi-grid" id="subKpis"></div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Assinaturas &amp; Fixos Cadastrados</div>
+                <div class="card-sub" id="subMonthSubtitle">Lançamento automático na fatura ou saldo conforme o dia de cobrança</div>
+              </div>
+            </div>
+            <div id="subList"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title" id="subFormTitle">Nova Assinatura / Fixo Mensal</div>
+                <div class="card-sub">Ex.: Streaming, academia, internet, aluguel</div>
+              </div>
+            </div>
+
+            <form id="subForm" class="form-grid" onsubmit="handleSaveAssinatura(event)">
+              <input type="hidden" id="subId" />
+              <div class="field full">
+                <label>Nome</label>
+                <input type="text" id="subNome" placeholder="Ex: Spotify, Smart Fit, Aluguel" required />
+              </div>
+              <div class="field">
+                <label>Valor Mensal (R$)</label>
+                <input type="number" step="0.01" min="0.01" id="subValor" placeholder="0,00" required />
+              </div>
+              <div class="field">
+                <label>Dia da Cobrança (1 a 31)</label>
+                <input type="number" min="1" max="31" id="subDia" value="10" required />
+              </div>
+              <div class="field">
+                <label>Categoria</label>
+                <select id="subCategoria" onchange="populateSubAssinaturaSubcats()" required></select>
+              </div>
+              <div class="field">
+                <label>Subcategoria</label>
+                <select id="subSubcategoria" required></select>
+              </div>
+              <div class="field full">
+                <label>Forma de Pagamento</label>
+                <select id="subForma">
+                  <option value="Crédito">Crédito</option>
+                  <option value="Débito">Débito</option>
+                  <option value="Pix">Pix</option>
+                  <option value="Transferência">Transferência</option>
+                </select>
+              </div>
+
+              <!-- Duração: Contínua, Número de Parcelas ou Data de Término -->
+              <div class="field full">
+                <label>Duração / Término (opcional)</label>
+                <select id="subTipoDuracao" onchange="toggleSubDuracaoFields()">
+                  <option value="continuo">Contínua (sem término)</option>
+                  <option value="parcelas">Número de parcelas</option>
+                  <option value="data">Data de término</option>
+                </select>
+              </div>
+
+              <div class="field" id="subTotalParcelasField" style="display:none;">
+                <label>Total de Parcelas</label>
+                <input type="number" min="1" max="240" id="subTotalParcelas" placeholder="Ex: 12" />
+              </div>
+              <div class="field" id="subParcelasLancadasField" style="display:none;">
+                <label>Já Pagas / Lançadas</label>
+                <input type="number" min="0" max="240" id="subParcelasLancadas" value="0" />
+              </div>
+
+              <div class="field full" id="subDataTerminoField" style="display:none;">
+                <label>Data de Término</label>
+                <input type="date" id="subDataTermino" />
+                <div class="helper-hint">Após esta data, a assinatura não será mais cobrada nos próximos meses.</div>
+              </div>
+
+              <div class="field full" style="display:flex; flex-direction:row; gap:8px;">
+                <button type="submit" class="btn btn-primary" style="flex:1; padding:11px;" id="subSubmitBtn">Salvar Fixo</button>
+                <button type="button" class="btn" onclick="resetSubForm()" id="subCancelBtn" style="display:none;">Cancelar</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-JANELA 3: ME DEVEM -->
+      <div id="dash-sub-medevem" class="dash-subview">
+        <div id="deveByPersonSection" style="display:none;">
+          <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:10px; text-transform:uppercase;">Resumo Pendente por Pessoa</div>
+          <div class="person-grid" id="deveByPersonGrid"></div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Pendências a Receber</div>
+                <div class="card-sub">Ao marcar como recebido, você pode lançar como Entrada no Saldo Livre</div>
+              </div>
+              <select id="deveFilterStatus" onchange="renderMeDevem()" style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:8px;font-size:12px;">
+                <option value="Pendente">Somente Pendentes</option>
+                <option value="Recebido">Recebidos (Histórico)</option>
+                <option value="Todos">Todos</option>
+              </select>
+            </div>
+            <div id="deveList"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title" id="deveFormTitle">Registrar Valor a Receber</div>
+                <div class="card-sub">Empréstimos, compras no cartão ou contas divididas</div>
+              </div>
+            </div>
+
+            <form id="deveForm" class="form-grid" onsubmit="handleSaveMeDeve(event)">
+              <input type="hidden" id="deveId" />
+              <div class="field full">
+                <label>Quem te deve?</label>
+                <input type="text" id="devePessoa" placeholder="Ex: João, Ana, Lucas..." required />
+              </div>
+              <div class="field full">
+                <label>Descrição / Motivo</label>
+                <input type="text" id="deveDesc" placeholder="Ex: Uber dividido, Ingresso, Compra no cartão" required />
+              </div>
+              <div class="field">
+                <label>Valor (R$)</label>
+                <input type="number" step="0.01" min="0.01" id="deveValor" placeholder="0,00" required />
+              </div>
+              <div class="field">
+                <label>Data</label>
+                <input type="date" id="deveData" required />
+              </div>
+              <div class="field">
+                <label>Previsão de Pagamento (opcional)</label>
+                <input type="date" id="devePrevisao" />
+              </div>
+              <div class="field">
+                <label>Observação (opcional)</label>
+                <input type="text" id="deveObs" placeholder="Ex: Vai pagar no Pix" />
+              </div>
+
+              <!-- Opção de abater ou não do saldo ao registrar -->
+              <div class="field full" id="deveAbaterContainer" style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:10px 12px;">
+                <label class="check-option" style="padding:0;">
+                  <input type="checkbox" id="deveAbaterSaldo" onchange="toggleDeveFormaBox()" />
+                  <span>Abater este valor do meu saldo (lançar como saída)</span>
+                </label>
+                <div id="deveFormaBox" style="display:none; margin-top:10px;">
+                  <label style="display:block; margin-bottom:5px;">Saiu de qual forma de pagamento?</label>
+                  <select id="deveFormaPagamento" style="width:100%;">
+                    <option value="Pix">Pix (desconta do Saldo Livre)</option>
+                    <option value="Débito">Débito (desconta do Saldo Livre)</option>
+                    <option value="Dinheiro">Dinheiro (desconta do Saldo Livre)</option>
+                    <option value="Transferência">Transferência (desconta do Saldo Livre)</option>
+                    <option value="Crédito">Crédito (entra na fatura do cartão)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field full" style="display:flex; flex-direction:row; gap:8px;">
+                <button type="submit" class="btn btn-primary" style="flex:1; padding:11px;" id="deveSubmitBtn">Adicionar Pendência</button>
+                <button type="button" class="btn" onclick="resetDeveForm()" id="deveCancelBtn" style="display:none;">Cancelar</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-JANELA 4: METAS (CAIXINHAS) -->
+      <div id="dash-sub-caixinhas" class="dash-subview">
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Suas Caixinhas</div>
+                <div class="card-sub">Gerencie reservas e objetivos financeiros</div>
+              </div>
+            </div>
+            <div id="caixinhasContainer"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title" id="cxFormTitle">Nova Caixinha</div>
+                <div class="card-sub">O valor de meta é totalmente opcional</div>
+              </div>
+            </div>
+
+            <form id="cxForm" class="form-grid" onsubmit="handleSaveCaixinha(event)">
+              <input type="hidden" id="cxId" />
+              <div class="field full">
+                <label>Nome da Caixinha</label>
+                <input type="text" id="cxNome" placeholder="Ex: Reserva de Emergência, Viagem, Carro" required />
+              </div>
+              <div class="field">
+                <label>Valor Guardado Atual (R$)</label>
+                <input type="number" step="0.01" min="0" id="cxValorAtual" placeholder="0,00" value="0" />
+              </div>
+              <div class="field">
+                <label>Meta (R$ — opcional)</label>
+                <input type="number" step="0.01" min="0" id="cxMeta" placeholder="Opcional" />
+              </div>
+              <div class="field full">
+                <label>Cor da Caixinha</label>
+                <input type="color" id="cxCor" value="#3b82f6" style="height:42px; padding:4px;" />
+              </div>
+              <div class="field full" style="display:flex; flex-direction:row; gap:8px;">
+                <button type="submit" class="btn btn-primary" style="flex:1; padding:11px;" id="cxSubmitBtn">Criar Caixinha</button>
+                <button type="button" class="btn" onclick="resetCxForm()" id="cxCancelBtn" style="display:none;">Cancelar</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: LANÇAMENTOS ==================== -->
+    <section id="view-extrato" class="view">
+      <div class="filters-bar">
+        <input type="search" id="fSearch" placeholder="Buscar descrição, categoria ou subcategoria..." oninput="renderExtrato()" />
+        <select id="fTipo" onchange="renderExtrato()">
+          <option value="">Todos os Tipos</option>
+          <option value="Entrada">Entradas</option>
+          <option value="Saida">Saídas</option>
+        </select>
+        <select id="fCategoria" onchange="renderExtrato()">
+          <option value="">Todas Categorias</option>
+        </select>
+        <select id="fPagamento" onchange="renderExtrato()">
+          <option value="">Todas Formas</option>
+          <option value="Pix">Pix</option>
+          <option value="Débito">Débito</option>
+          <option value="Crédito">Crédito</option>
+          <option value="Dinheiro">Dinheiro</option>
+          <option value="Transferência">Transferência</option>
+        </select>
+        <select id="fScope" onchange="renderExtrato()">
+          <option value="period">Apenas Período Selecionado</option>
+          <option value="all">Todo o Histórico</option>
+        </select>
+        <button class="btn" onclick="exportCsv()">⬇ Exportar CSV</button>
+      </div>
+
+      <div id="extratoSummaryBar" class="kpi-grid" style="margin-bottom:16px;"></div>
+      <div id="extratoContainer"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: CONFIGURAÇÕES (4 QUADRADOS SEPARADOS NA HORIZONTAL) ==================== -->
+    <section id="view-config" class="view">
+      <div class="cfg-tiles-grid">
+        <button class="cfg-tile-btn active" data-cfgsubtab="categorias" onclick="switchConfigSubtab('categorias')">
+          <span class="cfg-tile-icon">🏷️</span>
+          <span class="cfg-tile-label">Categorias</span>
+        </button>
+        <button class="cfg-tile-btn" data-cfgsubtab="atalhos" onclick="switchConfigSubtab('atalhos')">
+          <span class="cfg-tile-icon">⚡</span>
+          <span class="cfg-tile-label">Atalhos</span>
+        </button>
+        <button class="cfg-tile-btn" data-cfgsubtab="saldo" onclick="switchConfigSubtab('saldo')">
+          <span class="cfg-tile-icon">💰</span>
+          <span class="cfg-tile-label">Saldo Inicial</span>
+        </button>
+        <button class="cfg-tile-btn" data-cfgsubtab="ciclo" onclick="switchConfigSubtab('ciclo')">
+          <span class="cfg-tile-icon">🔄</span>
+          <span class="cfg-tile-label">Ciclo Financeiro</span>
+        </button>
+      </div>
+
+      <!-- CONFIG SUB-ABA 1: CATEGORIAS (AGRUPADAS SEM REPETIÇÃO) -->
+      <div id="cfg-sub-categorias" class="cfg-subview active">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title" id="catFormTitle">Criar Categoria &amp; Subcategorias</div>
+              <div class="card-sub">Adicione quantas subcategorias quiser de uma só vez</div>
+            </div>
+          </div>
+
+          <form id="catForm" class="form-grid" onsubmit="handleSaveCategoria(event)">
+            <input type="hidden" id="catOrigTipo" />
+            <input type="hidden" id="catOrigNome" />
+
+            <div class="field">
+              <label>Tipo</label>
+              <select id="catTipo">
+                <option value="Saida">Saída (Despesa)</option>
+                <option value="Entrada">Entrada (Receita)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Cor no Gráfico</label>
+              <input type="color" id="catCor" value="#10b981" style="height:42px; padding:4px;" />
+            </div>
+            <div class="field full">
+              <label>Categoria Principal</label>
+              <input type="text" id="catNome" placeholder="Ex: Alimentação" required />
+            </div>
+
+            <div class="field full">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <label>Subcategorias e Meta Mensal (opcional)</label>
+                <button type="button" class="btn btn-sm" onclick="addSubcatRow()">+ Adicionar subcategoria</button>
+              </div>
+              <div class="subcat-list" id="subcatRows"></div>
+              <div class="helper-hint">Dica: clique em "+ Adicionar subcategoria" ou separe vários nomes por vírgula (ex.: Lanchonete, Delivery, Supermercado).</div>
+            </div>
+
+            <div class="field full" style="display:flex; flex-direction:row; gap:8px;">
+              <button type="submit" class="btn btn-primary" style="flex:1; padding:11px;" id="catSubmitBtn">Salvar Categoria</button>
+              <button type="button" class="btn" onclick="resetCatForm()" id="catCancelBtn" style="display:none;">Cancelar Edição</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Categorias Cadastradas</div>
+              <div class="card-sub">Cada categoria aparece uma única vez com todas as suas subcategorias</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:95px;">Tipo</th>
+                  <th style="width:210px;">Categoria</th>
+                  <th>Subcategorias</th>
+                  <th style="width:165px;">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="catTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONFIG SUB-ABA 2: ATALHOS RÁPIDOS DE LANÇAMENTO -->
+      <div id="cfg-sub-atalhos" class="cfg-subview">
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Atalhos Cadastrados</div>
+                <div class="card-sub">Clique no atalho dentro de "+ Novo Lançamento" para preencher tudo em 1 toque</div>
+              </div>
+            </div>
+            <div id="atalhosList"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title" id="atalhoFormTitle">Novo Atalho de Lançamento</div>
+                <div class="card-sub">Configure valor, categoria e forma de pagamento padrão</div>
+              </div>
+            </div>
+
+            <form id="atalhoForm" class="form-grid" onsubmit="handleSaveAtalho(event)">
+              <input type="hidden" id="atalhoId" />
+              <div class="field full">
+                <label>Nome do Atalho</label>
+                <input type="text" id="atalhoNome" placeholder="Ex: Almoço, Uber, Café, Academia..." required />
+              </div>
+              <div class="field">
+                <label>Tipo</label>
+                <select id="atalhoTipo" onchange="onAtalhoTipoChange()">
+                  <option value="Saida">Saída (Gasto)</option>
+                  <option value="Entrada">Entrada (Receita)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Valor (R$)</label>
+                <input type="number" step="0.01" min="0" id="atalhoValor" placeholder="0,00" />
+              </div>
+              <div class="field full">
+                <label>Forma de Pagamento</label>
+                <select id="atalhoForma">
+                  <option value="Pix">Pix</option>
+                  <option value="Débito">Débito</option>
+                  <option value="Crédito">Crédito</option>
+                  <option value="Dinheiro">Dinheiro</option>
+                  <option value="Transferência">Transferência</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Categoria</label>
+                <select id="atalhoCategoria" onchange="populateAtalhoSubcats()" required></select>
+              </div>
+              <div class="field">
+                <label>Subcategoria</label>
+                <select id="atalhoSubcategoria" required></select>
+              </div>
+              <div class="field full">
+                <label>Descrição Padrão (opcional)</label>
+                <input type="text" id="atalhoDescricao" placeholder="Se vazio, usa o nome do atalho" />
+              </div>
+              <div class="field full" style="display:flex; flex-direction:row; gap:8px;">
+                <button type="submit" class="btn btn-primary" style="flex:1; padding:11px;" id="atalhoSubmitBtn">Salvar Atalho</button>
+                <button type="button" class="btn" onclick="resetAtalhoForm()" id="atalhoCancelBtn" style="display:none;">Cancelar</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONFIG SUB-ABA 3: SALDO INICIAL & REINÍCIO DA PLANILHA -->
+      <div id="cfg-sub-saldo" class="cfg-subview">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Configurar Saldo Inicial (Primeira Vez / Ajuste)</div>
+                <div class="card-sub">Defina o saldo de partida da sua conta sem apagar lançamentos</div>
+              </div>
+            </div>
+
+            <form id="saldoForm" class="form-grid" onsubmit="handleSaveSaldoConfig(event)">
+              <div class="field full">
+                <label>Saldo Inicial em Conta (R$)</label>
+                <input type="number" step="0.01" id="cfgSaldoInicial" required />
+              </div>
+              <div class="field full">
+                <label>Data de Referência do Saldo</label>
+                <input type="date" id="cfgDataSaldo" required />
+              </div>
+              <div class="field full" style="margin-top:4px;">
+                <button type="submit" class="btn btn-primary" style="width:100%; padding:11px;">Salvar Saldo Inicial</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="reset-box">
+            <div class="card-header">
+              <div>
+                <div class="card-title" style="color:#fda4af;">🔄 Reiniciar Planilha com o Saldo Atual</div>
+                <div class="card-sub">Comece um novo período limpo mantendo suas categorias e ciclo financeiro</div>
+              </div>
+            </div>
+
+            <div style="background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+              <div>
+                <div style="font-size:11.5px; color:var(--muted); text-transform:uppercase; font-weight:700;">Saldo Livre Atual Calculado</div>
+                <div id="resetCurrentBalanceDisplay" style="font-size:21px; font-weight:800; margin-top:2px;">R$ 0,00</div>
+              </div>
+              <button type="button" class="btn btn-sm" onclick="fillResetWithCurrentBalance()">Usar Saldo Atual</button>
+            </div>
+
+            <form id="resetForm" class="form-grid" onsubmit="handleResetPlanilha(event)">
+              <div class="field">
+                <label>Novo Saldo Inicial (R$)</label>
+                <input type="number" step="0.01" id="resetNovoSaldo" required />
+              </div>
+              <div class="field">
+                <label>Data de Reinício</label>
+                <input type="date" id="resetDataRef" required />
+              </div>
+
+              <div class="field full" style="background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 12px;">
+                <label class="check-option">
+                  <input type="checkbox" id="resetClearLanc" checked />
+                  <span>Limpar todos os lançamentos anteriores (aba Lancamentos)</span>
+                </label>
+                <label class="check-option">
+                  <input type="checkbox" id="resetSubsMonth" checked />
+                  <span>Zerar status de lançamento mensal das assinaturas (mantém cadastradas)</span>
+                </label>
+                <label class="check-option">
+                  <input type="checkbox" id="resetClearDeve" />
+                  <span>Também limpar registros de "Me Devem"</span>
+                </label>
+                <label class="check-option">
+                  <input type="checkbox" id="resetClearCx" />
+                  <span>Também limpar "Caixinhas"</span>
+                </label>
+              </div>
+
+              <div class="field full">
+                <button type="submit" class="btn btn-danger" style="width:100%; padding:11px; font-weight:700;">
+                  Reiniciar Planilha com Este Saldo
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONFIG SUB-ABA 3: CICLO FINANCEIRO & CARTÃO -->
+      <div id="cfg-sub-ciclo" class="cfg-subview">
+        <div class="card" style="max-width:780px;">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Ciclo Mensal &amp; Cartão de Crédito</div>
+              <div class="card-sub">Define a virada do seu mês financeiro e o cálculo automático de Fatura Atual e Fatura Futura</div>
+            </div>
+          </div>
+
+          <form id="cicloForm" class="form-grid" onsubmit="handleSaveCicloConfig(event)">
+            <div class="field">
+              <label>Dia de Início do Ciclo Mensal (1 a 28)</label>
+              <input type="number" min="1" max="28" id="cfgDiaCiclo" required />
+            </div>
+            <div class="field">
+              <label>Meta Mensal de Gastos (R$ — opcional)</label>
+              <input type="number" step="0.01" min="0" id="cfgMetaMensal" placeholder="Opcional" />
+            </div>
+
+            <div class="field full" style="border-top:1px solid var(--border); padding-top:14px; margin-top:4px;">
+              <strong style="font-size:14px;">💳 Ciclo do Cartão de Crédito</strong>
+            </div>
+
+            <div class="field">
+              <label>Nome do Cartão</label>
+              <input type="text" id="cfgCartaoNome" required />
+            </div>
+            <div class="field">
+              <label>Limite Total do Cartão (R$ — opcional)</label>
+              <input type="number" step="0.01" min="0" id="cfgCartaoLimite" placeholder="Opcional" />
+            </div>
+            <div class="field">
+              <label>Dia de Fechamento da Fatura (1 a 31)</label>
+              <input type="number" min="1" max="31" id="cfgCartaoFech" required />
+            </div>
+            <div class="field">
+              <label>Dia de Vencimento da Fatura (1 a 31)</label>
+              <input type="number" min="1" max="31" id="cfgCartaoVenc" required />
+            </div>
+
+            <div class="field full" style="margin-top:6px;">
+              <button type="submit" class="btn btn-primary" style="width:100%; padding:11px;">Salvar Ciclo Financeiro</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MOBILE NAV -->
+  <button class="mobile-fab" onclick="openTxModal()">+</button>
+  <nav class="mobile-nav">
+    <button class="active" data-view="dashboard" onclick="switchView('dashboard')"><span>📊</span>Dashboard</button>
+    <button data-view="extrato" onclick="switchView('extrato')"><span>📅</span>Lançamentos</button>
+    <button data-view="config" onclick="switchView('config')"><span>⚙️</span>Configurações</button>
+  </nav>
+
+  <!-- MODAL NOVO / EDITAR LANÇAMENTO -->
+  <div class="modal-backdrop" id="txModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="txModalTitle">Novo Lançamento</h3>
+        <button class="close-x" onclick="closeTxModal()">&times;</button>
+      </div>
+
+      <form id="txForm" class="form-grid" onsubmit="handleAddLancamento(event)">
+        <input type="hidden" id="txEditId" />
+        <input type="hidden" id="txEditTotalParcelas" />
+        <input type="hidden" id="txEditParcelaAtual" />
+
+        <div class="field full" id="txShortcutsBox" style="display:none;">
+          <div class="tx-shortcuts-box">
+            <div class="tx-shortcuts-head">
+              <span>⚡ Atalhos Rápidos</span>
+              <button type="button" class="tx-shortcuts-link" onclick="goToAtalhosConfig()">Gerenciar</button>
+            </div>
+            <div class="tx-shortcuts-wrap" id="txShortcutsWrap"></div>
+          </div>
+        </div>
+
+        <div class="field full" id="txEditGroupField" style="display:none; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:10px 12px;">
+          <label class="check-option" style="padding:0;">
+            <input type="checkbox" id="txEditApplyGroup" onchange="onEditGroupToggle()" />
+            <span id="txEditGroupLabel">Aplicar alteração em todas as parcelas desta compra</span>
+          </label>
+          <div class="helper-hint" style="margin-top:4px;">Atualiza categoria, subcategoria, descrição e valor em todas as parcelas, preservando datas e faturas individuais.</div>
+        </div>
+
+        <div class="field full">
+          <div class="type-toggle">
+            <button type="button" id="btnTypeSaida" class="type-opt active-saida" onclick="setTxType('Saida')">↘ Saída (Gasto)</button>
+            <button type="button" id="btnTypeEntrada" class="type-opt" onclick="setTxType('Entrada')">↗ Entrada (Receita)</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Data</label>
+          <input type="date" id="txData" required onchange="onTxDateChange()" />
+        </div>
+
+        <div class="field">
+          <label>Forma de Pagamento</label>
+          <select id="txForma" onchange="onFormaChange()">
+            <option value="Pix">Pix</option>
+            <option value="Débito">Débito</option>
+            <option value="Crédito">Crédito</option>
+            <option value="Dinheiro">Dinheiro</option>
+            <option value="Transferência">Transferência</option>
+          </select>
+        </div>
+
+        <div class="field full" id="creditModeField" style="display:none;">
+          <label>Como deseja informar o valor no Crédito?</label>
+          <div class="type-toggle">
+            <button type="button" id="btnModeTotal" class="type-opt active-credit" onclick="setCreditValueMode('total')">Valor Total + Parcelas</button>
+            <button type="button" id="btnModeParcela" class="type-opt" onclick="setCreditValueMode('parcela')">Valor da Parcela + Qtd</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="txValorLabel">Valor Total (R$)</label>
+          <input type="number" step="0.01" min="0.01" id="txValor" placeholder="0,00" required oninput="updateCreditPreview()" />
+        </div>
+
+        <div class="field" id="parcelasField" style="display:none;">
+          <label>Quantidade de Parcelas</label>
+          <select id="txParcelas" onchange="updateCreditPreview()"></select>
+        </div>
+
+        <div class="field" id="txEditFaturaField" style="display:none;">
+          <label>Competência da Fatura</label>
+          <input type="month" id="txEditFaturaComp" />
+        </div>
+
+        <div class="field" id="txEditStatusField" style="display:none;">
+          <label>Status da Fatura</label>
+          <select id="txEditStatus">
+            <option value="Fatura Aberta">Fatura Aberta</option>
+            <option value="Fatura Paga">Fatura Paga</option>
+          </select>
+        </div>
+
+        <div class="credit-preview" id="creditPreview"></div>
+
+        <div class="field">
+          <label>Categoria</label>
+          <select id="txCategoria" required onchange="populateSubcategories()"></select>
+        </div>
+
+        <div class="field">
+          <label>Subcategoria</label>
+          <select id="txSubcategoria" required></select>
+        </div>
+
+        <div class="field full">
+          <label>Descrição</label>
+          <input type="text" id="txDescricao" placeholder="Ex: Mercado, Aluguel, Restaurante..." />
+        </div>
+
+        <div class="field full" style="margin-top:6px;">
+          <button type="submit" id="txSubmitBtn" class="btn btn-primary" style="width:100%; padding:12px; font-size:14px;">
+            Registrar Lançamento
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DETALHES DA FATURA / CARTÃO -->
+  <div class="modal-backdrop" id="invoiceModal">
+    <div class="modal wide">
+      <div class="modal-head">
+        <h3 id="invModalTitle">💳 Detalhes da Fatura</h3>
+        <button class="close-x" onclick="closeInvoiceModal()">&times;</button>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <input type="month" id="invModalMonth" onchange="setInvoiceModalMode('month')" style="background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:8px;color-scheme:dark;" />
+          <button class="btn btn-sm" id="btnInvAllDue" onclick="setInvoiceModalMode('allDue')">Em Aberto (Até Atual)</button>
+          <button class="btn btn-sm" id="btnInvAllFuture" onclick="setInvoiceModalMode('allFuture')">Ver Todas Futuras</button>
+        </div>
+        <button id="invModalPayBtn" class="btn btn-primary btn-sm" onclick="toggleInvoicePayFromModal()"></button>
+      </div>
+
+      <div id="invModalLimitBox" style="background:var(--surface-2); border:1px solid var(--border); border-radius:11px; padding:12px 14px; margin-bottom:14px; display:none;">
+        <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:6px;">
+          <span id="invModalLimitText"></span>
+          <strong id="invModalLimitPct"></strong>
+        </div>
+        <div class="progress-track"><div id="invModalLimitBar" class="progress-fill"></div></div>
+      </div>
+
+      <div id="invModalSummary" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:rgba(24,34,56,0.7); border:1px solid var(--border); border-radius:10px; margin-bottom:12px; font-size:13.5px;"></div>
+      <div id="invModalList"></div>
+    </div>
+  </div>
+
+  <!-- MODAL QUITAR ME DEVEM -->
+  <div class="modal-backdrop" id="quitarModal">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-head">
+        <h3>Confirmar Recebimento</h3>
+        <button class="close-x" onclick="closeQuitarModal()">&times;</button>
+      </div>
+      <div id="quitarResumo" style="font-size:14px; margin-bottom:16px; color:var(--muted);"></div>
+      <div class="form-grid">
+        <div class="field full">
+          <label class="check-option" style="padding:0;">
+            <input type="checkbox" id="quitarAutoEntrada" checked />
+            <span>Lançar automaticamente como Entrada no Saldo Livre</span>
+          </label>
+        </div>
+        <div class="field full" id="quitarFormaBox">
+          <label>Recebido via</label>
+          <select id="quitarForma">
+            <option value="Pix">Pix</option>
+            <option value="Dinheiro">Dinheiro</option>
+            <option value="Transferência">Transferência</option>
+            <option value="Débito">Débito</option>
+          </select>
+        </div>
+        <div class="field full" style="display:flex; flex-direction:row; gap:8px; margin-top:6px;">
+          <button type="button" class="btn" style="flex:1;" onclick="closeQuitarModal()">Cancelar</button>
+          <button type="button" class="btn btn-primary" style="flex:1;" onclick="confirmarQuitarMeDeve()">✓ Confirmar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DEPOSITAR / RESGATAR CAIXINHA -->
+  <div class="modal-backdrop" id="cxMovModal">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-head">
+        <h3 id="cxMovTitle">Movimentar Caixinha</h3>
+        <button class="close-x" onclick="closeCxMovModal()">&times;</button>
+      </div>
+      <form class="form-grid" onsubmit="handleConfirmCxMov(event)">
+        <div class="field full" id="cxMovSaldoBox" style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; display:flex; flex-direction:row; justify-content:space-between; align-items:center; gap:8px;">
+          <span style="font-size:12.5px; color:var(--muted);">Saldo na caixinha: <strong id="cxMovSaldoAtual" style="color:var(--text);">R$ 0,00</strong></span>
+          <button type="button" class="btn btn-sm" id="btnCxUsarTudo" onclick="fillMaxCxResgate()" style="display:none;">Usar tudo</button>
+        </div>
+        <div class="field full">
+          <label>Valor (R$)</label>
+          <input type="number" step="0.01" min="0.01" id="cxMovValor" placeholder="0,00" required />
+        </div>
+        <div class="field full">
+          <label class="check-option" style="padding:0;">
+            <input type="checkbox" id="cxMovImpactar" checked />
+            <span id="cxMovImpactarLabel">Descontar do meu Saldo Livre (Pix)</span>
+          </label>
+        </div>
+        <div class="field full" style="display:flex; flex-direction:row; gap:8px; margin-top:4px;">
+          <button type="button" class="btn" style="flex:1;" onclick="closeCxMovModal()">Cancelar</button>
+          <button type="submit" class="btn btn-primary" style="flex:1;">Confirmar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL CONEXÃO API / PIN (PWA) -->
+  <div class="modal-backdrop" id="apiConfigModal">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-head">
+        <h3>🔗 Conectar ao CF-V01</h3>
+        <button class="close-x" onclick="closeApiConfigModal()">&times;</button>
+      </div>
+      <div style="font-size:13px; color:var(--muted); margin-bottom:14px; line-height:1.45;">
+        Cole abaixo a URL da implantação do seu Google Apps Script (termina em <code>/exec</code>) e o PIN definido na aba <strong>Configuracoes</strong> (chave <code>api_pin</code>) da sua planilha.
+      </div>
+      <div id="apiConfigError" style="display:none; background:rgba(244,63,94,0.14); border:1px solid rgba(251,113,133,0.45); color:#fda4af; border-radius:10px; padding:10px 12px; font-size:12.5px; margin-bottom:12px;"></div>
+      <form class="form-grid" onsubmit="handleSaveApiConfig(event)">
+        <div class="field full">
+          <label>URL do Apps Script (/exec)</label>
+          <input type="url" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" required />
+        </div>
+        <div class="field full">
+          <label>PIN de Acesso (api_pin)</label>
+          <input type="password" id="apiPinInput" placeholder="Digite seu PIN" required autocomplete="current-password" />
+        </div>
+        <div class="field full" style="display:flex; flex-direction:row; gap:8px; margin-top:4px;">
+          <button type="submit" class="btn btn-primary" style="flex:1; padding:11px;">Salvar e Conectar</button>
+          <button type="button" class="btn btn-danger" id="btnClearApiConfig" onclick="clearApiConfig()" style="display:none;">Sair</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- LOADER & TOAST -->
+  <div class="loader" id="loader">
+    <div class="spinner"></div>
+    <span style="font-size:13px; color:var(--muted);">Sincronizando com CF-V01...</span>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    /* ================= PWA BRIDGE (FETCH API + SERVICE WORKER + INSTALL) ================= */
+    const API_STORAGE_URL = 'cf_v01_api_url';
+    const API_STORAGE_PIN = 'cf_v01_api_pin';
+    let DEFERRED_INSTALL_PROMPT = null;
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      DEFERRED_INSTALL_PROMPT = e;
+      const btn = document.getElementById('btnInstallPwa');
+      if (btn) btn.style.display = 'inline-flex';
+    });
+
+    window.addEventListener('appinstalled', () => {
+      DEFERRED_INSTALL_PROMPT = null;
+      const btn = document.getElementById('btnInstallPwa');
+      if (btn) btn.style.display = 'none';
+      showToast('CF-V01 instalado no dispositivo!');
+    });
+
+    async function installPwaApp() {
+      if (!DEFERRED_INSTALL_PROMPT) return;
+      DEFERRED_INSTALL_PROMPT.prompt();
+      try { await DEFERRED_INSTALL_PROMPT.userChoice; } catch (e) {}
+      DEFERRED_INSTALL_PROMPT = null;
+      const btn = document.getElementById('btnInstallPwa');
+      if (btn) btn.style.display = 'none';
+    }
+
+    function getSavedApiConfig() {
+      let url = '', pin = '';
+      try {
+        url = (localStorage.getItem(API_STORAGE_URL) || '').trim();
+        pin = (localStorage.getItem(API_STORAGE_PIN) || '').trim();
+      } catch (e) {}
+      return { url, pin };
+    }
+
+    function openApiConfigModal(errorMsg) {
+      const cfg = getSavedApiConfig();
+      document.getElementById('apiUrlInput').value = cfg.url;
+      document.getElementById('apiPinInput').value = cfg.pin;
+      document.getElementById('btnClearApiConfig').style.display = (cfg.url || cfg.pin) ? 'inline-block' : 'none';
+      const errBox = document.getElementById('apiConfigError');
+      if (errorMsg) {
+        errBox.textContent = errorMsg;
+        errBox.style.display = 'block';
+      } else {
+        errBox.style.display = 'none';
+      }
+      document.getElementById('apiConfigModal').classList.add('open');
+    }
+
+    function closeApiConfigModal() {
+      document.getElementById('apiConfigModal').classList.remove('open');
+    }
+
+    function handleSaveApiConfig(e) {
+      e.preventDefault();
+      const url = document.getElementById('apiUrlInput').value.trim();
+      const pin = document.getElementById('apiPinInput').value.trim();
+      if (!url || !pin) return;
+      try {
+        localStorage.setItem(API_STORAGE_URL, url);
+        localStorage.setItem(API_STORAGE_PIN, pin);
+      } catch (err) {}
+      closeApiConfigModal();
+      loadData();
+    }
+
+    function clearApiConfig() {
+      if (!confirm('Desconectar este aparelho do CF-V01?')) return;
+      try {
+        localStorage.removeItem(API_STORAGE_URL);
+        localStorage.removeItem(API_STORAGE_PIN);
+      } catch (e) {}
+      openApiConfigModal('Conexão removida. Informe URL e PIN para reconectar.');
+    }
+
+    async function callAppsScriptApi(action, args) {
+      const { url, pin } = getSavedApiConfig();
+      if (!url || !pin) {
+        setLoading(false);
+        openApiConfigModal();
+        throw new Error('Configure a URL do Apps Script e o PIN para conectar.');
+      }
+
+      let res;
+      try {
+        res = await fetch(url, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ token: pin, action, args })
+        });
+      } catch (netErr) {
+        throw new Error('Falha de rede ao conectar com o Apps Script. Verifique sua internet e se a implantação está publicada para "Qualquer pessoa".');
+      }
+
+      let data;
+      try {
+        data = await res.json();
+      } catch (parseErr) {
+        throw new Error('Resposta inválida do servidor. Confirme se a URL termina em /exec e está publicada com acesso "Qualquer pessoa".');
+      }
+
+      if (!data || data.ok === false) {
+        const msg = (data && data.error) ? data.error : 'Erro ao comunicar com o servidor.';
+        if (data && (data.code === 'UNAUTHORIZED' || data.code === 'NO_PIN')) {
+          openApiConfigModal(msg);
+        }
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    function createRpcRunner(onSuccess, onFailure) {
+      return new Proxy({}, {
+        get(_, prop) {
+          if (prop === 'withSuccessHandler') return fn => createRpcRunner(fn, onFailure);
+          if (prop === 'withFailureHandler') return fn => createRpcRunner(onSuccess, fn);
+          return (...args) => {
+            callAppsScriptApi(String(prop), args)
+              .then(res => { if (onSuccess) onSuccess(res); })
+              .catch(err => { if (onFailure) onFailure(err); });
+          };
+        }
+      });
+    }
+
+    if (typeof window.google === 'undefined' || !window.google.script || !window.google.script.run) {
+      window.google = {
+        script: {
+          get run() { return createRpcRunner(null, null); }
+        }
+      };
+    }
+
+    let STATE = { config: {}, categorias: [], atalhos: [], lancamentos: [], meDevem: [], assinaturas: [], caixinhas: [] };
+    let GROUPED_CATEGORIES = [];
+    let CURRENT_TX_TYPE = 'Saida';
+    let CREDIT_VALUE_MODE = 'total';
+    let ACTIVE_SUBTAB = 'graficos';
+    let ACTIVE_CFG_SUBTAB = 'categorias';
+    let INV_MODAL_MODE = 'month';
+    let QUITAR_TARGET_ID = null;
+    let CX_MOV_STATE = { id: null, op: 'depositar', maxVal: 0 };
+    let CHARTS = { cashflow: null, categories: null, subcategories: null };
+    let HIDE_VALUES = false;
+
+    const SVG_EYE_OPEN = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
+    const SVG_EYE_OFF = `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-6.5 0-10-8-10-8a19.9 19.9 0 0 1 5.06-6.94"/><path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c6.5 0 10 8 10 8a19.9 19.9 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`;
+
+    const TITLES = {
+      dashboard: 'Dashboard',
+      extrato: 'Lançamentos',
+      config: 'Configurações'
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try { HIDE_VALUES = localStorage.getItem('cf_v01_hide_values') === '1'; } catch (e) {}
+      updatePrivacyButtonUI();
+      initParcelasSelect();
+      resetCatSubRows();
+      const todayIso = toIsoDate(new Date());
+      document.getElementById('deveData').value = todayIso;
+      document.getElementById('resetDataRef').value = todayIso;
+      document.getElementById('quitarAutoEntrada').addEventListener('change', e => {
+        document.getElementById('quitarFormaBox').style.display = e.target.checked ? 'flex' : 'none';
+      });
+      loadData();
+    });
+
+    function openNativePicker(input) {
+      if (input && typeof input.showPicker === 'function') {
+        try { input.showPicker(); } catch (e) {}
+      }
+    }
+
+    function isInternalMovement(tx) {
+      if (!tx) return false;
+      const cat = String(tx.categoria || '').trim().toLowerCase();
+      if (cat === 'caixinhas' || cat === 'me devem') return true;
+      const sub = String(tx.subcategoria || '').trim().toLowerCase();
+      const desc = String(tx.descricao || '').trim();
+      if (tx.tipo === 'Entrada' && cat === 'outros' && sub === 'reembolsos / presentes' && desc.startsWith('Recebido de ')) {
+        return true;
+      }
+      return false;
+    }
+
+    function filterForCharts(txs) {
+      return txs.filter(tx => !isInternalMovement(tx));
+    }
+
+    /* ================= MODO PRIVACIDADE (OLHO) ================= */
+
+    function togglePrivacyMode() {
+      HIDE_VALUES = !HIDE_VALUES;
+      try { localStorage.setItem('cf_v01_hide_values', HIDE_VALUES ? '1' : '0'); } catch (e) {}
+      updatePrivacyButtonUI();
+      renderAll();
+    }
+
+    function updatePrivacyButtonUI() {
+      const btn = document.getElementById('btnPrivacyToggle');
+      btn.innerHTML = HIDE_VALUES ? SVG_EYE_OFF : SVG_EYE_OPEN;
+      btn.classList.toggle('hidden-active', HIDE_VALUES);
+      btn.title = HIDE_VALUES ? 'Mostrar valores' : 'Ocultar valores';
+    }
+
+    function initParcelasSelect() {
+      const sel = document.getElementById('txParcelas');
+      for (let i = 1; i <= 36; i++) {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = i === 1 ? 'À vista (1x)' : `${i}x`;
+        sel.appendChild(opt);
+      }
+    }
+
+    function setLoading(show) {
+      document.getElementById('loader').classList.toggle('show', show);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3200);
+    }
+
+    function loadData() {
+      const _apiCfg = getSavedApiConfig();
+      if (!_apiCfg.url || !_apiCfg.pin) { openApiConfigModal(); return; }
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => {
+          STATE = res;
+          setLoading(false);
+          initDefaultPeriods();
+          renderAll();
+        })
+        .withFailureHandler(err => {
+          setLoading(false);
+          alert('Erro ao carregar dados: ' + (err.message || err));
+        })
+        .getAppData();
+    }
+
+    function initDefaultPeriods() {
+      const globalInput = document.getElementById('globalMonth');
+      const now = new Date();
+      const startDay = Number(STATE.config.dia_inicio_ciclo) || 1;
+
+      if (!globalInput.value) {
+        let y = now.getFullYear();
+        let m = now.getMonth() + 1;
+        if (startDay > 1 && now.getDate() >= startDay) {
+          m += 1;
+          if (m > 12) { m = 1; y += 1; }
+        }
+        globalInput.value = `${y}-${String(m).padStart(2, '0')}`;
+      }
+    }
+
+    function switchView(viewName) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + viewName).classList.add('active');
+      document.querySelectorAll('[data-view]').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-view') === viewName);
+      });
+      document.getElementById('pageTitle').textContent = TITLES[viewName] || 'CF-V01';
+
+      if (viewName === 'dashboard') {
+        renderHeroDashboard();
+        if (ACTIVE_SUBTAB === 'graficos') renderGraficosSubtab();
+      }
+      if (viewName === 'extrato') renderExtrato();
+      if (viewName === 'config') renderConfig();
+    }
+
+    function switchDashSubtab(subtab) {
+      ACTIVE_SUBTAB = subtab;
+      document.querySelectorAll('.dash-subview').forEach(el => el.classList.remove('active'));
+      document.getElementById('dash-sub-' + subtab).classList.add('active');
+      document.querySelectorAll('[data-subtab]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-subtab') === subtab);
+      });
+
+      if (subtab === 'graficos') renderGraficosSubtab();
+      if (subtab === 'fixos') renderAssinaturas();
+      if (subtab === 'medevem') renderMeDevem();
+      if (subtab === 'caixinhas') renderCaixinhas();
+    }
+
+    function switchConfigSubtab(subtab) {
+      ACTIVE_CFG_SUBTAB = subtab;
+      document.querySelectorAll('.cfg-subview').forEach(el => el.classList.remove('active'));
+      document.getElementById('cfg-sub-' + subtab).classList.add('active');
+      document.querySelectorAll('[data-cfgsubtab]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-cfgsubtab') === subtab);
+      });
+      renderConfig();
+    }
+
+    function onPeriodChange() {
+      renderAll();
+    }
+
+    function renderAll() {
+      updateCycleLabels();
+      populateFilterCategories();
+      populateSubAssinaturaCats();
+      populateAtalhoCats();
+      renderHeroDashboard();
+      renderGraficosSubtab();
+      renderAssinaturas();
+      renderMeDevem();
+      renderCaixinhas();
+      renderExtrato();
+      renderConfig();
+      renderAtalhos();
+      if (document.getElementById('invoiceModal').classList.contains('open')) {
+        renderInvoiceModal();
+      }
+    }
+
+    /* ================= CÁLCULOS DE SALDO, CICLO E FATURAS ================= */
+
+    function calcSaldoLivreAtual() {
+      let totalEntradas = 0;
+      let totalSaidasPagas = 0;
+      (STATE.lancamentos || []).forEach(tx => {
+        if (tx.tipo === 'Entrada') totalEntradas += tx.valor;
+        else if (tx.status !== 'Fatura Aberta') totalSaidasPagas += tx.valor;
+      });
+      return (Number(STATE.config.saldo_inicial) || 0) + totalEntradas - totalSaidasPagas;
+    }
+
+    function getCurrentInvoiceMonth() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth() + 1;
+      const d = now.getDate();
+      const diaVenc = Number(STATE.config.cartao_dia_vencimento) || 28;
+
+      if (d <= diaVenc) {
+        return `${y}-${String(m).padStart(2, '0')}`;
+      }
+      const next = new Date(y, m, 1);
+      return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getInvoiceMetaDates(invYm) {
+      const [y, m] = invYm.split('-').map(Number);
+      const diaFech = Number(STATE.config.cartao_dia_fechamento) || 20;
+      const diaVenc = Number(STATE.config.cartao_dia_vencimento) || 28;
+
+      const maxVencDay = new Date(y, m, 0).getDate();
+      const dVenc = Math.min(diaVenc, maxVencDay);
+      const dueStr = `${String(dVenc).padStart(2, '0')}/${String(m).padStart(2, '0')}`;
+
+      let fy = y, fm = m;
+      if (diaVenc < diaFech) {
+        fm -= 1;
+        if (fm < 1) { fm = 12; fy -= 1; }
+      }
+      const maxFechDay = new Date(fy, fm, 0).getDate();
+      const dFech = Math.min(diaFech, maxFechDay);
+      const closeIso = `${fy}-${String(fm).padStart(2, '0')}-${String(dFech).padStart(2, '0')}`;
+      const closeStr = `${String(dFech).padStart(2, '0')}/${String(fm).padStart(2, '0')}`;
+
+      const todayIso = toIsoDate(new Date());
+      const isClosed = todayIso >= closeIso;
+
+      return { dueStr, closeStr, closeIso, isClosed };
+    }
+
+    function getDaysLeftInCurrentCycle() {
+      const now = new Date();
+      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const startDay = Number(STATE.config.dia_inicio_ciclo) || 1;
+      let cycleEnd;
+
+      if (startDay <= 1) {
+        cycleEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      } else if (now.getDate() < startDay) {
+        const maxD = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        cycleEnd = new Date(now.getFullYear(), now.getMonth(), Math.min(startDay - 1, maxD));
+      } else {
+        const nextM = now.getMonth() + 1;
+        const maxD = new Date(now.getFullYear(), nextM + 1, 0).getDate();
+        cycleEnd = new Date(now.getFullYear(), nextM, Math.min(startDay - 1, maxD));
+      }
+
+      const diffMs = cycleEnd.getTime() - todayMidnight.getTime();
+      return Math.max(1, Math.round(diffMs / 86400000) + 1);
+    }
+
+    function getCycleRange(monthStr) {
+      const [y, m] = monthStr.split('-').map(Number);
+      const startDay = Number(STATE.config.dia_inicio_ciclo) || 1;
+      if (startDay <= 1) {
+        const lastDay = new Date(y, m, 0).getDate();
+        return {
+          start: `${y}-${String(m).padStart(2, '0')}-01`,
+          end: `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
+        };
+      }
+      const prevDate = new Date(y, m - 2, 1);
+      const py = prevDate.getFullYear();
+      const pm = prevDate.getMonth() + 1;
+      const maxPrev = new Date(py, pm, 0).getDate();
+      const maxCur = new Date(y, m, 0).getDate();
+      return {
+        start: `${py}-${String(pm).padStart(2, '0')}-${String(Math.min(startDay, maxPrev)).padStart(2, '0')}`,
+        end: `${y}-${String(m).padStart(2, '0')}-${String(Math.min(startDay - 1, maxCur)).padStart(2, '0')}`
+      };
+    }
+
+    function updateCycleLabels() {
+      const monthStr = document.getElementById('globalMonth').value;
+      if (!monthStr) return;
+      const displayEl = document.getElementById('globalMonthDisplay');
+      if (displayEl) displayEl.textContent = formatMonthSlash(monthStr);
+
+      const range = getCycleRange(monthStr);
+      document.getElementById('cycleRangeLabel').textContent =
+        `Janela analisada: ${formatBrDate(range.start)} até ${formatBrDate(range.end)}`;
+
+      const cfg = STATE.config;
+      document.getElementById('sidebarCycleInfo').innerHTML = `
+        <strong>${escHtml(cfg.cartao_nome || 'Cartão')}</strong>
+        Fecha dia ${cfg.cartao_dia_fechamento} • Vence dia ${cfg.cartao_dia_vencimento}<br>
+        Ciclo mensal: dia ${cfg.dia_inicio_ciclo}
+      `;
+    }
+
+    /* ================= TOPO DO DASHBOARD (5 CARDS) ================= */
+
+    function renderHeroDashboard() {
+      const curInvMonth = getCurrentInvoiceMonth();
+      const nextInvMonth = addMonthsYm(curInvMonth, 1);
+      const curMeta = getInvoiceMetaDates(curInvMonth);
+      const nextMeta = getInvoiceMetaDates(nextInvMonth);
+
+      let faturaAtualMesValor = 0;
+      let faturasAtrasadasValor = 0;
+      const atrasadasMesesSet = new Set();
+      let faturaFuturaTotal = 0;
+      let proximaFaturaValor = 0;
+
+      STATE.lancamentos.forEach(tx => {
+        if (tx.tipo === 'Saida' && tx.status === 'Fatura Aberta') {
+          if (!tx.faturaCompetencia || tx.faturaCompetencia < curInvMonth) {
+            faturasAtrasadasValor += tx.valor;
+            if (tx.faturaCompetencia) atrasadasMesesSet.add(tx.faturaCompetencia);
+          } else if (tx.faturaCompetencia === curInvMonth) {
+            faturaAtualMesValor += tx.valor;
+          } else {
+            faturaFuturaTotal += tx.valor;
+            if (tx.faturaCompetencia === nextInvMonth) {
+              proximaFaturaValor += tx.valor;
+            }
+          }
+        }
+      });
+
+      const faturaAtualValor = faturaAtualMesValor + faturasAtrasadasValor;
+      const atrasadasMeses = Array.from(atrasadasMesesSet).sort();
+      const temAtrasadas = faturasAtrasadasValor > 0;
+
+      const saldoLivre = calcSaldoLivreAtual();
+      const diasRestantes = getDaysLeftInCurrentCycle();
+      const livrePorDia = saldoLivre / diasRestantes;
+
+      const pendentesMeDevem = (STATE.meDevem || []).filter(d => d.status !== 'Recebido');
+      const totalMeDevem = sumBy(pendentesMeDevem, 'valor');
+
+      const totalCaixinhas = sumBy(STATE.caixinhas || [], 'valorAtual');
+      const extraParcelasNote = (faturaFuturaTotal > proximaFaturaValor)
+        ? `Total todas futuras: ${fmtBRL(faturaFuturaTotal)}`
+        : `Compras novas no crédito entram aqui`;
+
+      document.getElementById('heroKpiGrid').innerHTML = `
+        <div class="hero-card">
+          <div class="hero-head">
+            <span class="hero-label">SALDO LIVRE (PIX)</span>
+            <span class="hero-icon">🏛️</span>
+          </div>
+          <div class="hero-body">
+            <div class="hero-val ${saldoLivre >= 0 ? 'white' : 'rose'}">${fmtBRL(saldoLivre)}</div>
+            <div class="hero-sub ${saldoLivre >= 0 ? 'green' : ''}">
+              ${saldoLivre >= 0
+                ? `Livre: ${fmtBRL(livrePorDia)}/dia (${diasRestantes}d até fechar o ciclo)`
+                : `Faltam ${diasRestantes}d para fechar o ciclo`}
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-card">
+          <div class="hero-head">
+            <span class="hero-label">FATURA ATUAL</span>
+            <span class="hero-icon">💳</span>
+          </div>
+          <div class="hero-body">
+            <div class="hero-val rose">${fmtBRL(faturaAtualValor)}</div>
+            <div class="hero-sub amber">
+              Fatura ${formatMonthSlash(curInvMonth)} • ${curMeta.isClosed ? 'fechada' : 'aberta'} • vence ${curMeta.dueStr}
+            </div>
+            ${temAtrasadas ? `
+              <div class="hero-note" style="color:#fda4af; font-weight:600;">
+                ⚠️ Inclui ${fmtBRL(faturasAtrasadasValor)} em aberto de ${atrasadasMeses.length ? atrasadasMeses.map(formatMonthSlash).join(', ') : 'mês anterior'}
+              </div>
+            ` : ''}
+            <div class="hero-actions">
+              ${faturaAtualValor > 0
+                ? `<button class="pill-btn pay" onclick="quickPayInvoice('${curInvMonth}', ${temAtrasadas})">✓ Pagar${temAtrasadas ? ' Tudo' : ''}</button>`
+                : ''}
+              <button class="pill-btn view-dark" onclick="openInvoiceModal('${curInvMonth}', '${temAtrasadas ? 'allDue' : 'month'}')">🔍 Ver</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-card">
+          <div class="hero-head">
+            <span class="hero-label">FATURA FUTURA</span>
+            <span class="hero-icon">📅</span>
+          </div>
+          <div class="hero-body">
+            <div class="hero-val purple">${fmtBRL(proximaFaturaValor)}</div>
+            <div class="hero-sub">
+              Fatura ${formatMonthSlash(nextInvMonth)} • aberta • fecha ${nextMeta.closeStr}
+            </div>
+            <div class="hero-note">${extraParcelasNote}</div>
+            <div class="hero-actions">
+              <button class="pill-btn view-purple" onclick="openInvoiceModal('${nextInvMonth}', 'allFuture')">🔍 Ver itens</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-card clickable" onclick="switchDashSubtab('medevem')">
+          <div class="hero-head">
+            <span class="hero-label">ME DEVEM</span>
+            <span class="hero-icon">🤝</span>
+          </div>
+          <div class="hero-body">
+            <div class="hero-val amber">${fmtBRL(totalMeDevem)}</div>
+            <div class="hero-sub">${pendentesMeDevem.length} pendente(s)</div>
+          </div>
+        </div>
+
+        <div class="hero-card clickable" onclick="switchDashSubtab('caixinhas')">
+          <div class="hero-head">
+            <span class="hero-label">NAS CAIXINHAS</span>
+            <span class="hero-icon">🎯</span>
+          </div>
+          <div class="hero-body">
+            <div class="hero-val blue">${fmtBRL(totalCaixinhas)}</div>
+            <div class="hero-sub">Total guardado nas metas</div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ================= SUB-JANELA 1: GRÁFICOS (REORGANIZADOS) ================= */
+
+    function renderGraficosSubtab() {
+      const monthStr = document.getElementById('globalMonth').value;
+      if (!monthStr) return;
+      const range = getCycleRange(monthStr);
+      const periodTxs = filterForCharts(
+        STATE.lancamentos.filter(tx => tx.dataCompra >= range.start && tx.dataCompra <= range.end)
+      );
+
+      const entradasMes = sumBy(periodTxs.filter(t => t.tipo === 'Entrada'), 'valor');
+      const saidasMes = sumBy(periodTxs.filter(t => t.tipo === 'Saida'), 'valor');
+      const balanco = entradasMes - saidasMes;
+
+      document.getElementById('cashflowSummarySub').innerHTML =
+        `No período: <strong class="pos">+${fmtBRL(entradasMes)}</strong> • <strong class="neg">-${fmtBRL(saidasMes)}</strong> • Balanço: <strong class="${balanco >= 0 ? 'pos' : 'neg'}">${fmtBRL(balanco)}</strong>`;
+
+      // 1º Gastos por Categoria + 2º Top Subcategorias
+      renderCategoryCharts(periodTxs);
+      // 3º Entradas vs Saídas
+      renderCashflowChart(monthStr);
+      // Limites opcionais
+      renderBudgets(periodTxs, saidasMes);
+    }
+
+    function renderCategoryCharts(periodTxs) {
+      const saidas = periodTxs.filter(t => t.tipo === 'Saida');
+      const catTotals = {};
+      const subTotals = {};
+
+      saidas.forEach(tx => {
+        catTotals[tx.categoria] = (catTotals[tx.categoria] || 0) + tx.valor;
+        const key = `${tx.categoria} • ${tx.subcategoria}`;
+        subTotals[key] = (subTotals[key] || 0) + tx.valor;
+      });
+
+      const catEntries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+      const catLabels = catEntries.length ? catEntries.map(e => e[0]) : ['Sem gastos'];
+      const catValues = catEntries.length ? catEntries.map(e => e[1]) : [1];
+      const catColors = catEntries.length ? catEntries.map(e => getCategoryColor(e[0])) : ['#182238'];
+
+      if (CHARTS.categories) CHARTS.categories.destroy();
+      CHARTS.categories = new Chart(document.getElementById('chartCategories'), {
+        type: 'doughnut',
+        data: {
+          labels: catLabels,
+          datasets: [{ data: catValues, backgroundColor: catColors, borderWidth: 0 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: {
+            legend: { position: 'right', labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 12 } } },
+            tooltip: {
+              enabled: catEntries.length > 0,
+              callbacks: {
+                label: ctx => {
+                  const total = catValues.reduce((a, b) => a + b, 0);
+                  const pct = total ? ((ctx.parsed / total) * 100).toFixed(1) : 0;
+                  return `${ctx.label}: ${fmtBRL(ctx.parsed)} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      const subEntries = Object.entries(subTotals).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      if (CHARTS.subcategories) CHARTS.subcategories.destroy();
+      CHARTS.subcategories = new Chart(document.getElementById('chartSubcategories'), {
+        type: 'bar',
+        data: {
+          labels: subEntries.map(e => e[0]),
+          datasets: [{
+            label: 'Total Gasto',
+            data: subEntries.map(e => e[1]),
+            backgroundColor: '#10b981',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: ctx => fmtBRL(ctx.parsed.x) } }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#94a3b8', callback: v => HIDE_VALUES ? '•••' : ('R$ ' + v) },
+              grid: { color: 'rgba(148,163,184,0.1)' }
+            },
+            y: { ticks: { color: '#cbd5e1', font: { size: 11 } }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function renderCashflowChart(selectedMonth) {
+      const months = [];
+      const [sy, sm] = selectedMonth.split('-').map(Number);
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(sy, sm - 1 - i, 1);
+        months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+      }
+
+      const labels = months.map(formatMonthSlash);
+      const dataIn = [];
+      const dataOut = [];
+
+      months.forEach(m => {
+        const r = getCycleRange(m);
+        const txs = filterForCharts(STATE.lancamentos.filter(tx => tx.dataCompra >= r.start && tx.dataCompra <= r.end));
+        dataIn.push(sumBy(txs.filter(t => t.tipo === 'Entrada'), 'valor'));
+        dataOut.push(sumBy(txs.filter(t => t.tipo === 'Saida'), 'valor'));
+      });
+
+      if (CHARTS.cashflow) CHARTS.cashflow.destroy();
+      CHARTS.cashflow = new Chart(document.getElementById('chartCashflow'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Entradas', data: dataIn, backgroundColor: '#10b981', borderRadius: 6 },
+            { label: 'Saídas', data: dataOut, backgroundColor: '#fb7185', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#cbd5e1', font: { size: 12 } } },
+            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${fmtBRL(ctx.parsed.y)}` } }
+          },
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+            y: {
+              ticks: { color: '#94a3b8', callback: v => HIDE_VALUES ? '•••' : ('R$ ' + v) },
+              grid: { color: 'rgba(148,163,184,0.1)' }
+            }
+          }
+        }
+      });
+    }
+
+    function renderBudgets(periodTxs, saidasMes) {
+      const container = document.getElementById('budgetList');
+      const items = [];
+      const metaGlobal = Number(STATE.config.meta_gasto_mensal) || 0;
+
+      if (metaGlobal > 0) {
+        items.push({ label: '🎯 Teto Mensal Global', spent: saidasMes, limit: metaGlobal });
+      }
+
+      const saidas = periodTxs.filter(t => t.tipo === 'Saida');
+      STATE.categorias
+        .filter(c => c.tipo === 'Saida' && c.ativo && c.orcamento > 0)
+        .forEach(c => {
+          const spent = sumBy(
+            saidas.filter(t => t.categoria === c.categoria && t.subcategoria === c.subcategoria),
+            'valor'
+          );
+          items.push({ label: `${c.categoria} • ${c.subcategoria}`, spent, limit: c.orcamento });
+        });
+
+      if (!items.length) {
+        container.innerHTML = `<div class="empty-state">Nenhum teto de gasto configurado. Se quiser acompanhar limites por área, defina em <strong>Configurações</strong> (opcional).</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(it => {
+        const pct = Math.min(100, (it.spent / it.limit) * 100);
+        const realPct = ((it.spent / it.limit) * 100).toFixed(0);
+        const color = realPct >= 100 ? 'var(--red)' : (realPct >= 75 ? 'var(--amber)' : 'var(--green)');
+        return `
+          <div class="budget-item">
+            <div class="budget-head">
+              <strong>${escHtml(it.label)}</strong>
+              <span>${fmtBRL(it.spent)} / ${fmtBRL(it.limit)} <strong style="color:${color}">(${realPct}%)</strong></span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:${pct}%; background:${color};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ================= MODAL DE FATURA / CARTÃO ================= */
+
+    function openInvoiceModal(ym, mode) {
+      INV_MODAL_MODE = (mode === 'allFuture' || mode === 'allDue') ? mode : 'month';
+      document.getElementById('invModalMonth').value = ym || getCurrentInvoiceMonth();
+      document.getElementById('invoiceModal').classList.add('open');
+      renderInvoiceModal();
+    }
+
+    function closeInvoiceModal() {
+      document.getElementById('invoiceModal').classList.remove('open');
+    }
+
+    function setInvoiceModalMode(mode) {
+      INV_MODAL_MODE = mode;
+      renderInvoiceModal();
+    }
+
+    function renderInvoiceModal() {
+      const cfg = STATE.config;
+      const curInvMonth = getCurrentInvoiceMonth();
+      const selectedYm = document.getElementById('invModalMonth').value || curInvMonth;
+      const creditTxs = STATE.lancamentos.filter(t => t.formaPagamento === 'Crédito' && t.tipo === 'Saida');
+
+      const totalAbertoAll = sumBy(creditTxs.filter(t => t.status === 'Fatura Aberta'), 'valor');
+      const limite = Number(cfg.cartao_limite) || 0;
+      const limitBox = document.getElementById('invModalLimitBox');
+
+      if (limite > 0) {
+        limitBox.style.display = 'block';
+        const pct = Math.min(100, (totalAbertoAll / limite) * 100);
+        document.getElementById('invModalLimitText').textContent =
+          `${cfg.cartao_nome || 'Cartão'} • Comprometido: ${fmtBRL(totalAbertoAll)} de ${fmtBRL(limite)} (Disponível: ${fmtBRL(Math.max(0, limite - totalAbertoAll))})`;
+        document.getElementById('invModalLimitPct').textContent = pct.toFixed(1) + '%';
+        const bar = document.getElementById('invModalLimitBar');
+        bar.style.width = pct + '%';
+        bar.style.background = pct >= 85 ? 'var(--red)' : (pct >= 60 ? 'var(--amber)' : 'var(--primary-bright)');
+      } else {
+        limitBox.style.display = 'none';
+      }
+
+      document.getElementById('btnInvAllDue').className =
+        INV_MODAL_MODE === 'allDue' ? 'btn btn-primary btn-sm' : 'btn btn-sm';
+      document.getElementById('btnInvAllFuture').className =
+        INV_MODAL_MODE === 'allFuture' ? 'btn btn-primary btn-sm' : 'btn btn-sm';
+
+      let list = [];
+      const payBtn = document.getElementById('invModalPayBtn');
+
+      if (INV_MODAL_MODE === 'allFuture') {
+        document.getElementById('invModalTitle').textContent = '📅 Todas as Compras em Faturas Futuras';
+        list = creditTxs
+          .filter(t => t.status === 'Fatura Aberta' && t.faturaCompetencia > curInvMonth)
+          .sort((a, b) => a.faturaCompetencia.localeCompare(b.faturaCompetencia) || b.dataCompra.localeCompare(a.dataCompra));
+        payBtn.style.display = 'none';
+        document.getElementById('invModalSummary').innerHTML = `
+          <span><strong>${list.length}</strong> lançamento(s) futuros em aberto</span>
+          <strong class="purp">${fmtBRL(sumBy(list, 'valor'))}</strong>
+        `;
+      } else if (INV_MODAL_MODE === 'allDue') {
+        document.getElementById('invModalTitle').textContent = `💳 Em Aberto até ${formatMonthSlash(curInvMonth)}`;
+        list = creditTxs
+          .filter(t => t.status === 'Fatura Aberta' && (!t.faturaCompetencia || t.faturaCompetencia <= curInvMonth))
+          .sort((a, b) => (a.faturaCompetencia || '').localeCompare(b.faturaCompetencia || '') || b.dataCompra.localeCompare(a.dataCompra));
+        const total = sumBy(list, 'valor');
+
+        document.getElementById('invModalSummary').innerHTML = `
+          <span><strong>${list.length}</strong> item(ns) em aberto até ${formatMonthSlash(curInvMonth)} (inclui anteriores)</span>
+          <strong class="neg">${fmtBRL(total)}</strong>
+        `;
+
+        if (list.length) {
+          payBtn.style.display = 'inline-block';
+          payBtn.textContent = '✓ Quitar Tudo em Aberto';
+          payBtn.className = 'btn btn-primary btn-sm';
+          payBtn.dataset.ym = curInvMonth;
+          payBtn.dataset.nextStatus = 'Fatura Paga';
+          payBtn.dataset.includePast = '1';
+        } else {
+          payBtn.style.display = 'none';
+        }
+      } else {
+        const meta = getInvoiceMetaDates(selectedYm);
+        document.getElementById('invModalTitle').textContent = `💳 Fatura ${formatMonthSlash(selectedYm)}`;
+        list = creditTxs
+          .filter(t => t.faturaCompetencia === selectedYm)
+          .sort((a, b) => b.dataCompra.localeCompare(a.dataCompra));
+        const total = sumBy(list, 'valor');
+        const allPaid = list.length > 0 && list.every(t => t.status === 'Fatura Paga');
+
+        document.getElementById('invModalSummary').innerHTML = `
+          <span>Fecha ${meta.closeStr} • Vence ${meta.dueStr} • <strong>${list.length}</strong> item(ns)</span>
+          <strong class="${allPaid ? 'pos' : 'neg'}">${fmtBRL(total)} ${allPaid ? '(Paga)' : ''}</strong>
+        `;
+
+        if (list.length) {
+          payBtn.style.display = 'inline-block';
+          payBtn.textContent = allPaid ? '↺ Reabrir Fatura' : '✓ Marcar Fatura como Paga';
+          payBtn.className = allPaid ? 'btn btn-sm' : 'btn btn-primary btn-sm';
+          payBtn.dataset.ym = selectedYm;
+          payBtn.dataset.nextStatus = allPaid ? 'Fatura Aberta' : 'Fatura Paga';
+          payBtn.dataset.includePast = '0';
+        } else {
+          payBtn.style.display = 'none';
+        }
+      }
+
+      const listEl = document.getElementById('invModalList');
+      if (!list.length) {
+        listEl.innerHTML = `<div class="empty-state">Nenhum item encontrado nesta fatura.</div>`;
+      } else {
+        listEl.innerHTML = `<div class="tx-list" style="border-radius:10px; border-top:1px solid var(--border);">${list.map(renderTxRow).join('')}</div>`;
+      }
+    }
+
+    function quickPayInvoice(ym, incluirAnteriores) {
+      let msg;
+      if (incluirAnteriores) {
+        const openDue = STATE.lancamentos.filter(t =>
+          t.formaPagamento === 'Crédito' && t.tipo === 'Saida' && t.status === 'Fatura Aberta' &&
+          (!t.faturaCompetencia || t.faturaCompetencia <= ym)
+        );
+        const total = sumBy(openDue, 'valor');
+        msg = `Confirmar pagamento de TODAS as faturas em aberto até ${formatMonthSlash(ym)} (total de ${fmtBRLRaw(total)})?\n\nO valor será abatido do seu Saldo Livre (Pix).`;
+      } else {
+        msg = `Confirmar pagamento da fatura ${formatMonthSlash(ym)}? O valor será abatido do seu Saldo Livre (Pix).`;
+      }
+      if (!confirm(msg)) return;
+      runUpdateInvoiceStatus(ym, 'Fatura Paga', Boolean(incluirAnteriores));
+    }
+
+    function toggleInvoicePayFromModal() {
+      const btn = document.getElementById('invModalPayBtn');
+      const ym = btn.dataset.ym;
+      const nextStatus = btn.dataset.nextStatus;
+      const incluirAnteriores = btn.dataset.includePast === '1';
+      const msg = incluirAnteriores
+        ? `Confirmar pagamento de TODAS as faturas em aberto até ${formatMonthSlash(ym)}?`
+        : (nextStatus === 'Fatura Paga'
+          ? `Confirmar pagamento da fatura ${formatMonthSlash(ym)}?`
+          : `Reabrir a fatura ${formatMonthSlash(ym)} como "Fatura Aberta"?`);
+      if (!confirm(msg)) return;
+      runUpdateInvoiceStatus(ym, nextStatus, incluirAnteriores);
+    }
+
+    function runUpdateInvoiceStatus(ym, nextStatus, incluirAnteriores) {
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => {
+          STATE = res;
+          setLoading(false);
+          renderAll();
+          showToast(incluirAnteriores
+            ? `Faturas em aberto até ${formatMonthSlash(ym)} marcadas como pagas!`
+            : `Fatura ${formatMonthSlash(ym)} marcada como ${nextStatus}!`);
+        })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .updateInvoiceStatus(ym, nextStatus, Boolean(incluirAnteriores));
+    }
+
+    /* ================= SUB-JANELA 2: FIXOS DO MÊS (ASSINATURAS) ================= */
+
+    function populateSubAssinaturaCats() {
+      const sel = document.getElementById('subCategoria');
+      const prev = sel.value;
+      const cats = [...new Set(
+        STATE.categorias.filter(c => c.tipo === 'Saida' && c.ativo).map(c => c.categoria)
+      )].sort();
+      sel.innerHTML = cats.length
+        ? cats.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('')
+        : '<option value="Outros">Outros</option>';
+      if (prev && cats.includes(prev)) sel.value = prev;
+      populateSubAssinaturaSubcats();
+    }
+
+    function populateSubAssinaturaSubcats(selectedSub) {
+      const cat = document.getElementById('subCategoria').value;
+      const sel = document.getElementById('subSubcategoria');
+      const subs = STATE.categorias
+        .filter(c => c.tipo === 'Saida' && c.ativo && c.categoria === cat)
+        .map(c => c.subcategoria);
+      sel.innerHTML = subs.length
+        ? subs.map(s => `<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('')
+        : '<option value="Geral">Geral</option>';
+      if (selectedSub && subs.includes(selectedSub)) sel.value = selectedSub;
+    }
+
+    function toggleSubDuracaoFields() {
+      const tipo = document.getElementById('subTipoDuracao').value;
+      const isParcelas = tipo === 'parcelas';
+      const isData = tipo === 'data';
+
+      document.getElementById('subTotalParcelasField').style.display = isParcelas ? 'flex' : 'none';
+      document.getElementById('subParcelasLancadasField').style.display = isParcelas ? 'flex' : 'none';
+      document.getElementById('subDataTerminoField').style.display = isData ? 'flex' : 'none';
+
+      document.getElementById('subTotalParcelas').required = isParcelas;
+      document.getElementById('subDataTermino').required = isData;
+    }
+
+    function getAssinaturaDataNoMes(sub, ym) {
+      if (!ym) return '';
+      const [y, m] = ym.split('-').map(Number);
+      const maxDay = new Date(y, m, 0).getDate();
+      const d = Math.min(Number(sub.diaCobranca) || 10, maxDay);
+      return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+
+    function isAssinaturaEncerrada(sub, ym) {
+      if (sub.tipoDuracao === 'parcelas' && sub.totalParcelas > 0 && sub.parcelasLancadas >= sub.totalParcelas) {
+        return true;
+      }
+      if (sub.tipoDuracao === 'data' && sub.dataTermino) {
+        const refDate = ym ? getAssinaturaDataNoMes(sub, ym) : toIsoDate(new Date());
+        if (refDate && refDate > sub.dataTermino) return true;
+      }
+      return false;
+    }
+
+    function renderAssinaturas() {
+      const subs = STATE.assinaturas || [];
+      const ym = document.getElementById('globalMonth').value;
+      const ativas = subs.filter(s => s.ativa && !isAssinaturaEncerrada(s, ym));
+      const totalMensal = sumBy(ativas, 'valor');
+      const agendadasMes = ativas.filter(s => s.ultimoMesLancado !== ym);
+
+      document.getElementById('subMonthSubtitle').textContent =
+        `Referência: ${formatMonthSlash(ym)} • Lançamento automático na data de cobrança`;
+
+      document.getElementById('subKpis').innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">Total Mensal (Ativos)</div>
+          <div class="kpi-value neg">${fmtBRL(totalMensal)}</div>
+          <div class="kpi-sub">${ativas.length} item(ns) ativo(s)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Custo Anual Estimado</div>
+          <div class="kpi-value warn">${fmtBRL(totalMensal * 12)}</div>
+          <div class="kpi-sub">Projeção em 12 meses</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Agendadas em ${formatMonthSlash(ym)}</div>
+          <div class="kpi-value info">${agendadasMes.length}</div>
+          <div class="kpi-sub">${agendadasMes.length ? 'A lançar: ' + fmtBRL(sumBy(agendadasMes, 'valor')) : 'Todas lançadas neste mês'}</div>
+        </div>
+      `;
+
+      const listEl = document.getElementById('subList');
+      if (!subs.length) {
+        listEl.innerHTML = `<div class="empty-state">Nenhuma assinatura ou gasto fixo cadastrado ainda.</div>`;
+        return;
+      }
+
+      const sorted = [...subs].sort((a, b) => Number(b.ativa) - Number(a.ativa) || a.diaCobranca - b.diaCobranca);
+      listEl.innerHTML = `<div class="sub-list-cards">` +
+        sorted.map(s => {
+          const jaLancada = s.ultimoMesLancado === ym;
+          const encerrada = isAssinaturaEncerrada(s, ym);
+          const color = getCategoryColor(s.categoria);
+
+          let duracaoBadge = '';
+          if (s.tipoDuracao === 'parcelas' && s.totalParcelas > 0) {
+            const concl = s.parcelasLancadas >= s.totalParcelas;
+            duracaoBadge = `<span class="badge ${concl ? 'paid' : 'info'}">${concl ? 'Concluída' : 'Parcelas'}: ${s.parcelasLancadas}/${s.totalParcelas}</span>`;
+          } else if (s.tipoDuracao === 'data' && s.dataTermino) {
+            duracaoBadge = `<span class="badge info">Até ${formatBrDate(s.dataTermino)}</span>`;
+          }
+
+          let statusBadge = '';
+          if (!s.ativa) {
+            statusBadge = `<span class="badge">${encerrada ? 'Encerrada' : 'Pausada'}</span>`;
+          } else if (jaLancada) {
+            statusBadge = `<span class="badge paid">✓ Lançada em ${formatMonthSlash(ym)}</span>`;
+          } else if (encerrada) {
+            statusBadge = `<span class="badge">Encerrada neste mês</span>`;
+          } else {
+            statusBadge = `<span class="badge open">⏱ Automática dia ${s.diaCobranca}</span>`;
+          }
+
+          return `
+            <div class="sub-item" style="${s.ativa && !encerrada ? '' : 'opacity:0.6;'}">
+              <div class="sub-item-head">
+                <div class="sub-item-title">
+                  <span class="tx-dot" style="background:${color}"></span>
+                  <span>${escHtml(s.nome)}</span>
+                </div>
+                <div class="sub-item-val neg">${fmtBRL(s.valor)}</div>
+              </div>
+              <div class="sub-item-badges">
+                <span class="badge">Todo dia ${s.diaCobranca}</span>
+                <span class="badge">${escHtml(s.categoria)} › ${escHtml(s.subcategoria)}</span>
+                <span class="badge ${s.formaPagamento === 'Crédito' ? 'credit' : ''}">${escHtml(s.formaPagamento)}</span>
+                ${duracaoBadge}
+                ${statusBadge}
+              </div>
+              <div class="sub-item-actions">
+                <button class="btn btn-sm" onclick="editAssinatura('${escHtml(s.id)}')">Editar</button>
+                <button class="btn btn-sm" onclick="handleToggleAssinatura('${escHtml(s.id)}')">${s.ativa ? 'Pausar' : 'Ativar'}</button>
+                <button class="btn btn-danger btn-sm" onclick="handleDeleteAssinatura('${escHtml(s.id)}')" title="Excluir">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('') + `</div>`;
+    }
+
+    function handleSaveAssinatura(e) {
+      e.preventDefault();
+      const tipoDuracao = document.getElementById('subTipoDuracao').value;
+      const totalParcelas = parseInt(document.getElementById('subTotalParcelas').value, 10) || 0;
+      const parcelasLancadas = parseInt(document.getElementById('subParcelasLancadas').value, 10) || 0;
+      const dataTermino = document.getElementById('subDataTermino').value || '';
+
+      if (tipoDuracao === 'parcelas' && totalParcelas < 1) {
+        return alert('Informe o número total de parcelas (mínimo 1).');
+      }
+      if (tipoDuracao === 'parcelas' && parcelasLancadas > totalParcelas) {
+        return alert('O número de parcelas já lançadas não pode ser maior que o total de parcelas.');
+      }
+      if (tipoDuracao === 'data' && !dataTermino) {
+        return alert('Informe a data de término da assinatura.');
+      }
+
+      const payload = {
+        id: document.getElementById('subId').value || null,
+        nome: document.getElementById('subNome').value,
+        valor: document.getElementById('subValor').value,
+        diaCobranca: document.getElementById('subDia').value,
+        categoria: document.getElementById('subCategoria').value,
+        subcategoria: document.getElementById('subSubcategoria').value,
+        formaPagamento: document.getElementById('subForma').value,
+        ativa: true,
+        tipoDuracao,
+        totalParcelas,
+        parcelasLancadas,
+        dataTermino
+      };
+
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => { STATE = res; setLoading(false); resetSubForm(); renderAll(); showToast('Fixo mensal salvo!'); })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .saveAssinatura(payload);
+    }
+
+    function editAssinatura(id) {
+      const s = (STATE.assinaturas || []).find(x => x.id === id);
+      if (!s) return;
+      document.getElementById('subId').value = s.id;
+      document.getElementById('subNome').value = s.nome;
+      document.getElementById('subValor').value = s.valor;
+      document.getElementById('subDia').value = s.diaCobranca;
+      document.getElementById('subCategoria').value = s.categoria;
+      populateSubAssinaturaSubcats(s.subcategoria);
+      document.getElementById('subForma').value = s.formaPagamento;
+      document.getElementById('subTipoDuracao').value = s.tipoDuracao || 'continuo';
+      document.getElementById('subTotalParcelas').value = s.totalParcelas > 0 ? s.totalParcelas : '';
+      document.getElementById('subParcelasLancadas').value = s.parcelasLancadas || 0;
+      document.getElementById('subDataTermino').value = s.dataTermino || '';
+      toggleSubDuracaoFields();
+
+      document.getElementById('subFormTitle').textContent = 'Editar Fixo Mensal';
+      document.getElementById('subSubmitBtn').textContent = 'Salvar Alterações';
+      document.getElementById('subCancelBtn').style.display = 'inline-block';
+    }
+
+    function resetSubForm() {
+      document.getElementById('subForm').reset();
+      document.getElementById('subId').value = '';
+      document.getElementById('subDia').value = 10;
+      document.getElementById('subTipoDuracao').value = 'continuo';
+      document.getElementById('subTotalParcelas').value = '';
+      document.getElementById('subParcelasLancadas').value = '0';
+      document.getElementById('subDataTermino').value = '';
+      toggleSubDuracaoFields();
+
+      document.getElementById('subFormTitle').textContent = 'Nova Assinatura / Fixo Mensal';
+      document.getElementById('subSubmitBtn').textContent = 'Salvar Fixo';
+      document.getElementById('subCancelBtn').style.display = 'none';
+    }
+
+    function handleToggleAssinatura(id) {
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => { STATE = res; setLoading(false); renderAll(); showToast('Status atualizado.'); })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .toggleAssinaturaStatus(id);
+    }
+
+    function handleDeleteAssinatura(id) {
+      if (!confirm('Excluir este fixo mensal?')) return;
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => { STATE = res; setLoading(false); renderAll(); showToast('Removido.'); })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .deleteAssinatura(id);
+    }
+
+    /* ================= SUB-JANELA 3: ME DEVEM (COM OPÇÃO ABATER DO SALDO) ================= */
+
+    function toggleDeveFormaBox() {
+      const checked = document.getElementById('deveAbaterSaldo').checked;
+      document.getElementById('deveFormaBox').style.display = checked ? 'block' : 'none';
+    }
+
+    function renderMeDevem() {
+      const all = STATE.meDevem || [];
+      const pendentes = all.filter(d => d.status !== 'Recebido');
+
+      const byPerson = {};
+      pendentes.forEach(d => {
+        const key = d.pessoa.trim();
+        byPerson[key] = (byPerson[key] || 0) + d.valor;
+      });
+      const personEntries = Object.entries(byPerson).sort((a, b) => b[1] - a[1]);
+
+      const personSec = document.getElementById('deveByPersonSection');
+      if (personEntries.length) {
+        personSec.style.display = 'block';
+        document.getElementById('deveByPersonGrid').innerHTML = personEntries.map(([nome, val]) => `
+          <div class="person-card">
+            <div class="person-name">👤 ${escHtml(nome)}</div>
+            <div class="person-val">${fmtBRL(val)}</div>
+          </div>
+        `).join('');
+      } else {
+        personSec.style.display = 'none';
+      }
+
+      const filter = document.getElementById('deveFilterStatus').value;
+      const filtered = all
+        .filter(d => filter === 'Todos' ? true : (filter === 'Recebido' ? d.status === 'Recebido' : d.status !== 'Recebido'))
+        .sort((a, b) => b.data.localeCompare(a.data));
+
+      const listEl = document.getElementById('deveList');
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="empty-state">Nenhum registro encontrado nesta visualização.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = `<div class="tx-list" style="border-radius:10px; border-top:1px solid var(--border);">` +
+        filtered.map(d => {
+          const isRec = d.status === 'Recebido';
+          return `
+            <div class="tx-row">
+              <div class="tx-main">
+                <span class="tx-dot" style="background:${isRec ? 'var(--green)' : 'var(--amber)'}"></span>
+                <div style="min-width:0;">
+                  <div class="tx-desc">${escHtml(d.pessoa)} — ${escHtml(d.descricao)}</div>
+                  <div class="tx-meta">
+                    <span class="badge">Data: ${formatBrDate(d.data)}</span>
+                    ${d.previsao ? `<span class="badge info">Previsão: ${formatBrDate(d.previsao)}</span>` : ''}
+                    ${d.observacao ? `<span class="badge">${escHtml(d.observacao)}</span>` : ''}
+                    <span class="badge ${isRec ? 'paid' : 'open'}">${isRec ? 'Recebido em ' + formatBrDate(d.dataRecebimento) : 'Pendente'}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="tx-val ${isRec ? 'pos' : 'warn'}">${fmtBRL(d.valor)}</div>
+              <div style="display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end;">
+                ${!isRec
+                  ? `<button class="btn btn-primary btn-sm" onclick="openQuitarModal('${escHtml(d.id)}')">✓ Recebi</button>`
+                  : `<button class="btn btn-sm" onclick="handleReabrirMeDeve('${escHtml(d.id)}')">↺ Reabrir</button>`}
+                <button class="btn btn-sm" onclick="editMeDeve('${escHtml(d.id)}')">Editar</button>
+                <button class="btn btn-danger btn-sm" onclick="handleDeleteMeDeve('${escHtml(d.id)}')">✕</button>
+              </div>
+            </div>
+          `;
+        }).join('') + `</div>`;
+    }
+
+    function handleSaveMeDeve(e) {
+      e.preventDefault();
+      const editId = document.getElementById('deveId').value || null;
+      const abaterSaldo = !editId && document.getElementById('deveAbaterSaldo').checked;
+      const payload = {
+        id: editId,
+        pessoa: document.getElementById('devePessoa').value,
+        descricao: document.getElementById('deveDesc').value,
+        valor: document.getElementById('deveValor').value,
+        data: document.getElementById('deveData').value,
+        previsao: document.getElementById('devePrevisao').value,
+        observacao: document.getElementById('deveObs').value,
+        abaterSaldo,
+        formaPagamento: document.getElementById('deveFormaPagamento').value
+      };
+
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => {
+          STATE = res;
+          setLoading(false);
+          resetDeveForm();
+          renderAll();
+          showToast(abaterSaldo ? 'Pendência salva e abatida do saldo!' : 'Registro salvo em Me Devem!');
+        })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .saveMeDeve(payload);
+    }
+
+    function editMeDeve(id) {
+      const d = (STATE.meDevem || []).find(x => x.id === id);
+      if (!d) return;
+      document.getElementById('deveId').value = d.id;
+      document.getElementById('devePessoa').value = d.pessoa;
+      document.getElementById('deveDesc').value = d.descricao;
+      document.getElementById('deveValor').value = d.valor;
+      document.getElementById('deveData').value = d.data;
+      document.getElementById('devePrevisao').value = d.previsao || '';
+      document.getElementById('deveObs').value = d.observacao || '';
+      document.getElementById('deveAbaterSaldo').checked = false;
+      document.getElementById('deveFormaBox').style.display = 'none';
+      document.getElementById('deveAbaterContainer').style.display = 'none';
+      document.getElementById('deveFormTitle').textContent = 'Editar Pendência';
+      document.getElementById('deveSubmitBtn').textContent = 'Salvar Alterações';
+      document.getElementById('deveCancelBtn').style.display = 'inline-block';
+    }
+
+    function resetDeveForm() {
+      document.getElementById('deveForm').reset();
+      document.getElementById('deveId').value = '';
+      document.getElementById('deveData').value = toIsoDate(new Date());
+      document.getElementById('deveAbaterSaldo').checked = false;
+      document.getElementById('deveFormaBox').style.display = 'none';
+      document.getElementById('deveAbaterContainer').style.display = 'flex';
+      document.getElementById('deveFormTitle').textContent = 'Registrar Valor a Receber';
+      document.getElementById('deveSubmitBtn').textContent = 'Adicionar Pendência';
+      document.getElementById('deveCancelBtn').style.display = 'none';
+    }
+
+    function openQuitarModal(id) {
+      const d = (STATE.meDevem || []).find(x => x.id === id);
+      if (!d) return;
+      QUITAR_TARGET_ID = id;
+      document.getElementById('quitarResumo').innerHTML =
+        `Marcar <strong style="color:var(--text)">${fmtBRL(d.valor)}</strong> de <strong style="color:var(--text)">${escHtml(d.pessoa)}</strong> (${escHtml(d.descricao)}) como recebido?`;
+      document.getElementById('quitarAutoEntrada').checked = true;
+      document.getElementById('quitarFormaBox').style.display = 'flex';
+      document.getElementById('quitarModal').classList.add('open');
+    }
+
+    function closeQuitarModal() {
+      QUITAR_TARGET_ID = null;
+      document.getElementById('quitarModal').classList.remove('open');
+    }
+
+    function confirmarQuitarMeDeve() {
+      if (!QUITAR_TARGET_ID) return;
+      const id = QUITAR_TARGET_ID;
+      const autoEntrada = document.getElementById('quitarAutoEntrada').checked;
+      const forma = document.getElementById('quitarForma').value;
+      closeQuitarModal();
+
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => { STATE = res; setLoading(false); renderAll(); showToast(autoEntrada ? 'Recebido e lançado no Saldo Livre!' : 'Marcado como recebido!'); })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .quitarMeDeve(id, autoEntrada, forma);
+    }
+
+    function handleReabrirMeDeve(id) {
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => { STATE = res; setLoading(false); renderAll(); showToast('Pendência reaberta.'); })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .reabrirMeDeve(id);
+    }
+
+    function handleDeleteMeDeve(id) {
+      if (!confirm('Excluir este registro?')) return;
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => { STATE = res; setLoading(false); renderAll(); showToast('Removido.'); })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .deleteMeDeve(id);
+    }
+
+    /* ================= SUB-JANELA 4: METAS (CAIXINHAS) ================= */
+
+    function renderCaixinhas() {
+      const list = STATE.caixinhas || [];
+      const container = document.getElementById('caixinhasContainer');
+
+      if (!list.length) {
+        container.innerHTML = `<div class="empty-state">Nenhuma caixinha criada ainda. Use o formulário ao lado para criar sua primeira reserva ou meta.</div>`;
+        return;
+      }
+
+      container.innerHTML = `<div class="caixinhas-grid">` + list.map(cx => {
+        const hasMeta = cx.meta > 0;
+        const pct = hasMeta ? Math.min(100, (cx.valorAtual / cx.meta) * 100) : 0;
+        const realPct = hasMeta ? ((cx.valorAtual / cx.meta) * 100).toFixed(0) : 0;
+
+        return `
+          <div class="cx-card">
+            <div class="cx-top">
+              <div class="cx-name">
+                <span style="width:11px;height:11px;border-radius:50%;background:${escHtml(cx.cor)};display:inline-block;"></span>
+                ${escHtml(cx.nome)}
+              </div>
+              <div style="display:flex; gap:4px;">
+                <button class="btn btn-sm" onclick="editCaixinha('${escHtml(cx.id)}')" title="Editar">✎</button>
+                <button class="btn btn-danger btn-sm" onclick="handleDeleteCaixinha('${escHtml(cx.id)}')" title="Excluir">✕</button>
+              </div>
+            </div>
+            <div class="cx-val">${fmtBRL(cx.valorAtual)}</div>
+            ${hasMeta ? `
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:5px;">
+                  <span>Meta: ${fmtBRL(cx.meta)}</span>
+                  <strong style="color:${escHtml(cx.cor)}">${realPct}%</strong>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" style="width:${pct}%; background:${escHtml(cx.cor)};"></div>
+                </div>
+              </div>
+            ` : `<div style="font-size:12px; color:var(--muted);">Sem meta definida</div>`}
+            <div class="cx-actions">
+              <button class="btn btn-primary btn-sm" style="flex:1;" onclick="openCxMovModal('${escHtml(cx.id)}', 'depositar')">+ Depositar</button>
+              <button class="btn btn-sm" style="flex:1; ${cx.valorAtual <= 0 ? 'opacity:0.45; cursor:not-allowed;' : ''}" ${cx.valorAtual <= 0 ? 'disabled title="Sem saldo disponível para resgate"' : ''} onclick="openCxMovModal('${escHtml(cx.id)}', 'resgatar')">- Resgatar</button>
+            </div>
+          </div>
+        `;
+      }).join('') + `</div>`;
+    }
+
+    function handleSaveCaixinha(e) {
+      e.preventDefault();
+      const payload = {
+        id: document.getElementById('cxId').value || null,
+        nome: document.getElementById('cxNome').value,
+        valorAtual: document.getElementById('cxValorAtual').value || 0,
+        meta: document.getElementById('cxMeta').value || 0,
+        cor: document.getElementById('cxCor').value
+      };
+
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => { STATE = res; setLoading(false); resetCxForm(); renderAll(); showToast('Caixinha salva!'); })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .saveCaixinha(payload);
+    }
+
+    function editCaixinha(id) {
+      const cx = (STATE.caixinhas || []).find(c => c.id === id);
+      if (!cx) return;
+      document.getElementById('cxId').value = cx.id;
+      document.getElementById('cxNome').value = cx.nome;
+      document.getElementById('cxValorAtual').value = cx.valorAtual;
+      document.getElementById('cxMeta').value = cx.meta > 0 ? cx.meta : '';
+      document.getElementById('cxCor').value = cx.cor || '#3b82f6';
+      document.getElementById('cxFormTitle').textContent = 'Editar Caixinha';
+      document.getElementById('cxSubmitBtn').textContent = 'Salvar Alterações';
+      document.getElementById('cxCancelBtn').style.display = 'inline-block';
+    }
+
+    function resetCxForm() {
+      document.getElementById('cxForm').reset();
+      document.getElementById('cxId').value = '';
+      document.getElementById('cxValorAtual').value = '0';
+      document.getElementById('cxCor').value = '#3b82f6';
+      document.getElementById('cxFormTitle').textContent = 'Nova Caixinha';
+      document.getElementById('cxSubmitBtn').textContent = 'Criar Caixinha';
+      document.getElementById('cxCancelBtn').style.display = 'none';
+    }
+
+    function openCxMovModal(id, op) {
+      const cx = (STATE.caixinhas || []).find(c => c.id === id);
+      if (!cx) return;
+      if (op === 'resgatar' && (Number(cx.valorAtual) || 0) <= 0) {
+        return showToast('Esta caixinha está sem saldo disponível para resgate.');
+      }
+      CX_MOV_STATE = { id, op, maxVal: Number(cx.valorAtual) || 0 };
+      const valInput = document.getElementById('cxMovValor');
+      valInput.value = '';
+      if (op === 'resgatar') {
+        valInput.max = CX_MOV_STATE.maxVal.toFixed(2);
+      } else {
+        valInput.removeAttribute('max');
+      }
+      document.getElementById('cxMovSaldoAtual').textContent = fmtBRLRaw(CX_MOV_STATE.maxVal);
+      document.getElementById('btnCxUsarTudo').style.display = op === 'resgatar' ? 'inline-block' : 'none';
+      document.getElementById('cxMovTitle').textContent =
+        op === 'depositar' ? `Depositar em "${cx.nome}"` : `Resgatar de "${cx.nome}"`;
+      document.getElementById('cxMovImpactarLabel').textContent =
+        op === 'depositar' ? 'Descontar do meu Saldo Livre (Pix)' : 'Creditar no meu Saldo Livre (Pix)';
+      document.getElementById('cxMovImpactar').checked = true;
+      document.getElementById('cxMovModal').classList.add('open');
+    }
+
+    function fillMaxCxResgate() {
+      if (CX_MOV_STATE.op !== 'resgatar') return;
+      document.getElementById('cxMovValor').value = (CX_MOV_STATE.maxVal || 0).toFixed(2);
+    }
+
+    function closeCxMovModal() {
+      document.getElementById('cxMovModal').classList.remove('open');
+    }
+
+    function handleConfirmCxMov(e) {
+      e.preventDefault();
+      const valor = document.getElementById('cxMovValor').value;
+      const valorNum = parseFloat(valor) || 0;
+      if (valorNum <= 0) return alert('Informe um valor maior que zero.');
+      if (CX_MOV_STATE.op === 'resgatar' && Math.round(valorNum * 100) > Math.round((CX_MOV_STATE.maxVal || 0) * 100)) {
+        return alert(`O valor de resgate (${fmtBRLRaw(valorNum)}) excede o saldo disponível na caixinha (${fmtBRLRaw(CX_MOV_STATE.maxVal)}).`);
+      }
+
+      const impactar = document.getElementById('cxMovImpactar').checked;
+      closeCxMovModal();
+
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => {
+          STATE = res;
+          setLoading(false);
+          renderAll();
+          showToast(CX_MOV_STATE.op === 'depositar' ? 'Depósito realizado na caixinha!' : 'Resgate realizado!');
+        })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .movimentarCaixinha(CX_MOV_STATE.id, CX_MOV_STATE.op, valor, impactar);
+    }
+
+    function handleDeleteCaixinha(id) {
+      if (!confirm('Excluir esta caixinha?')) return;
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => { STATE = res; setLoading(false); renderAll(); showToast('Caixinha removida.'); })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .deleteCaixinha(id);
+    }
+
+    /* ================= VIEW 2: LANÇAMENTOS ================= */
+
+    function populateFilterCategories() {
+      const sel = document.getElementById('fCategoria');
+      const prev = sel.value;
+      const cats = [...new Set(STATE.categorias.map(c => c.categoria))].sort();
+      sel.innerHTML = '<option value="">Todas Categorias</option>' +
+        cats.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
+      sel.value = prev;
+    }
+
+    function getFilteredExtrato() {
+      const q = document.getElementById('fSearch').value.trim().toLowerCase();
+      const tipo = document.getElementById('fTipo').value;
+      const cat = document.getElementById('fCategoria').value;
+      const pag = document.getElementById('fPagamento').value;
+      const scope = document.getElementById('fScope').value;
+      const monthStr = document.getElementById('globalMonth').value;
+      const range = monthStr ? getCycleRange(monthStr) : null;
+
+      return STATE.lancamentos
+        .filter(tx => {
+          if (scope === 'period' && range && (tx.dataCompra < range.start || tx.dataCompra > range.end)) return false;
+          if (tipo && tx.tipo !== tipo) return false;
+          if (cat && tx.categoria !== cat) return false;
+          if (pag && tx.formaPagamento !== pag) return false;
+          if (q) {
+            const hay = `${tx.descricao} ${tx.categoria} ${tx.subcategoria} ${tx.formaPagamento}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => b.dataCompra.localeCompare(a.dataCompra) || b.id.localeCompare(a.id));
+    }
+
+    function renderExtrato() {
+      const list = getFilteredExtrato();
+      const ent = sumBy(list.filter(t => t.tipo === 'Entrada'), 'valor');
+      const sai = sumBy(list.filter(t => t.tipo === 'Saida'), 'valor');
+
+      document.getElementById('extratoSummaryBar').innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Registros</div><div class="kpi-value">${list.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Entradas</div><div class="kpi-value pos">${fmtBRL(ent)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Saídas</div><div class="kpi-value neg">${fmtBRL(sai)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Saldo do Filtro</div><div class="kpi-value ${ent - sai >= 0 ? 'pos' : 'neg'}">${fmtBRL(ent - sai)}</div></div>
+      `;
+
+      const container = document.getElementById('extratoContainer');
+      if (!list.length) {
+        container.innerHTML = `<div class="card empty-state">Nenhum lançamento encontrado para os filtros aplicados.</div>`;
+        return;
+      }
+
+      const grouped = {};
+      list.forEach(tx => {
+        if (!grouped[tx.dataCompra]) grouped[tx.dataCompra] = [];
+        grouped[tx.dataCompra].push(tx);
+      });
+
+      container.innerHTML = Object.keys(grouped).sort((a, b) => b.localeCompare(a)).map(dateIso => {
+        const dayTxs = grouped[dateIso];
+        const dayNet = dayTxs.reduce((acc, t) => acc + (t.tipo === 'Entrada' ? t.valor : -t.valor), 0);
+
+        return `
+          <div class="date-group">
+            <div class="date-header">
+              <span>📅 ${formatBrDateLong(dateIso)}</span>
+              <span class="${dayNet >= 0 ? 'pos' : 'neg'}">${dayNet >= 0 ? '+' : ''}${fmtBRL(dayNet)}</span>
+            </div>
+            <div class="tx-list">
+              ${dayTxs.map(tx => renderTxRow(tx)).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTxRow(tx) {
+      const color = getCategoryColor(tx.categoria);
+      const isCredit = tx.formaPagamento === 'Crédito';
+      const isInternal = isInternalMovement(tx);
+      const statusBadge = isCredit
+        ? `<span class="badge ${tx.status === 'Fatura Paga' ? 'paid' : 'open'}">${escHtml(tx.status)} (${formatMonthSlash(tx.faturaCompetencia)})</span>`
+        : '';
+      const internalBadge = isInternal
+        ? `<span class="badge info">Mov. Interna</span>`
+        : '';
+
+      return `
+        <div class="tx-row">
+          <div class="tx-main">
+            <span class="tx-dot" style="background:${color}"></span>
+            <div style="min-width:0;">
+              <div class="tx-desc">${escHtml(tx.descricao)}</div>
+              <div class="tx-meta">
+                <span class="badge">${escHtml(tx.categoria)} › ${escHtml(tx.subcategoria)}</span>
+                <span class="badge ${isCredit ? 'credit' : ''}">${escHtml(tx.formaPagamento)}</span>
+                ${statusBadge}
+                ${internalBadge}
+              </div>
+            </div>
+          </div>
+          <div class="tx-val ${tx.tipo === 'Entrada' ? 'pos' : 'neg'}">
+            ${tx.tipo === 'Entrada' ? '+' : '-'} ${fmtBRL(tx.valor)}
+          </div>
+          <div style="display:flex; gap:5px;">
+            <button class="btn btn-sm" onclick="openEditTxModal('${escHtml(tx.id)}')" title="Editar">✎</button>
+            <button class="btn btn-danger btn-sm" onclick="handleDeleteTx('${escHtml(tx.id)}', ${tx.totalParcelas})" title="Excluir">✕</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function exportCsv() {
+      const list = getFilteredExtrato();
+      if (!list.length) return showToast('Nenhum dado para exportar.');
+      const headers = ['Data', 'Tipo', 'Categoria', 'Subcategoria', 'Descricao', 'Valor', 'Forma_Pagamento', 'Parcela', 'Fatura', 'Status'];
+      const rows = list.map(t => [
+        t.dataCompra, t.tipo, t.categoria, t.subcategoria,
+        `"${String(t.descricao).replace(/"/g, '""')}"`,
+        t.valor.toFixed(2).replace('.', ','),
+        t.formaPagamento, `${t.parcelaAtual}/${t.totalParcelas}`,
+        t.faturaCompetencia, t.status
+      ]);
+      const csv = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `CF-V01_Lancamentos_${document.getElementById('globalMonth').value}.csv`;
+      a.click();
+    }
+
+    /* ================= VIEW 3: CONFIGURAÇÕES (3 SUB-ABAS) ================= */
+
+    function addSubcatRow(nome = '', orcamento = '', id = '') {
+      const container = document.getElementById('subcatRows');
+      const row = document.createElement('div');
+      row.className = 'subcat-row';
+      row.dataset.subId = id || '';
+      row.innerHTML = `
+        <input type="text" class="sub-name-input" placeholder="Subcategoria (ex: Supermercado)" value="${escHtml(nome)}" required />
+        <input type="number" step="0.01" min="0" class="sub-meta-input" placeholder="Meta R$ (opcional)" value="${orcamento !== '' && Number(orcamento) > 0 ? orcamento : ''}" />
+        <button type="button" class="btn btn-danger btn-sm" onclick="removeSubcatRow(this)" title="Remover">✕</button>
+      `;
+      container.appendChild(row);
+      updateSubcatRemoveButtons();
+    }
+
+    function removeSubcatRow(btn) {
+      const container = document.getElementById('subcatRows');
+      if (container.children.length <= 1) return;
+      btn.closest('.subcat-row').remove();
+      updateSubcatRemoveButtons();
+    }
+
+    function updateSubcatRemoveButtons() {
+      const rows = document.querySelectorAll('#subcatRows .subcat-row');
+      rows.forEach(r => {
+        r.querySelector('button').style.visibility = rows.length > 1 ? 'visible' : 'hidden';
+      });
+    }
+
+    function resetCatSubRows() {
+      document.getElementById('subcatRows').innerHTML = '';
+      addSubcatRow();
+    }
+
+    function buildGroupedCategories() {
+      const map = new Map();
+      (STATE.categorias || []).forEach(c => {
+        const key = `${c.tipo}__${c.categoria.trim().toLowerCase()}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            tipo: c.tipo,
+            categoria: c.categoria.trim(),
+            cor: c.cor || '#10b981',
+            subcategorias: []
+          });
+        }
+        map.get(key).subcategorias.push({
+          id: c.id,
+          nome: c.subcategoria,
+          orcamento: c.orcamento || 0
+        });
+      });
+
+      return Array.from(map.values()).sort((a, b) =>
+        a.tipo.localeCompare(b.tipo) || a.categoria.localeCompare(b.categoria)
+      );
+    }
+
+    function renderConfig() {
+      const c = STATE.config;
+
+      // Sub-aba Saldo Inicial & Reinício
+      document.getElementById('cfgSaldoInicial').value = c.saldo_inicial ?? 0;
+      document.getElementById('cfgDataSaldo').value = c.data_saldo_inicial || toIsoDate(new Date());
+
+      const saldoAtual = calcSaldoLivreAtual();
+      const displayEl = document.getElementById('resetCurrentBalanceDisplay');
+      displayEl.textContent = fmtBRL(saldoAtual);
+      displayEl.className = saldoAtual >= 0 ? 'pos' : 'neg';
+      if (document.getElementById('resetNovoSaldo').value === '') {
+        document.getElementById('resetNovoSaldo').value = saldoAtual.toFixed(2);
+      }
+
+      // Sub-aba Ciclo Financeiro
+      document.getElementById('cfgDiaCiclo').value = c.dia_inicio_ciclo || 1;
+      document.getElementById('cfgMetaMensal').value = c.meta_gasto_mensal > 0 ? c.meta_gasto_mensal : '';
+      document.getElementById('cfgCartaoNome').value = c.cartao_nome || 'Cartão Principal';
+      document.getElementById('cfgCartaoLimite').value = c.cartao_limite > 0 ? c.cartao_limite : '';
+      document.getElementById('cfgCartaoFech').value = c.cartao_dia_fechamento || 20;
+      document.getElementById('cfgCartaoVenc').value = c.cartao_dia_vencimento || 28;
+
+      // Sub-aba Categorias (AGRUPADAS — CADA CATEGORIA APARECE UMA ÚNICA VEZ)
+      GROUPED_CATEGORIES = buildGroupedCategories();
+      const tbody = document.getElementById('catTableBody');
+
+      if (!GROUPED_CATEGORIES.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="empty-state">Nenhuma categoria cadastrada.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = GROUPED_CATEGORIES.map((grp, idx) => `
+        <tr>
+          <td><span class="badge ${grp.tipo === 'Entrada' ? 'paid' : 'open'}">${escHtml(grp.tipo)}</span></td>
+          <td>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="width:10px;height:10px;border-radius:50%;background:${escHtml(grp.cor)};flex-shrink:0;"></span>
+              <strong>${escHtml(grp.categoria)}</strong>
+            </div>
+          </td>
+          <td>
+            <div class="sub-chips-wrap">
+              ${grp.subcategorias.map(sub => `
+                <span class="sub-chip">
+                  <span>${escHtml(sub.nome)}</span>
+                  ${sub.orcamento > 0 ? `<span class="meta-tag">${fmtBRL(sub.orcamento)}</span>` : ''}
+                  <button type="button" class="sub-chip-del" onclick="handleDeleteCategoria('${escHtml(sub.id)}')" title="Excluir subcategoria">&times;</button>
+                </span>
+              `).join('')}
+            </div>
+          </td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-sm" onclick="editCategoriaGroup(${idx})">Editar</button>
+            <button class="btn btn-danger btn-sm" onclick="handleDeleteCategoriaGroup(${idx})">Excluir</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function fillResetWithCurrentBalance() {
+      const saldoAtual = calcSaldoLivreAtual();
+      document.getElementById('resetNovoSaldo').value = saldoAtual.toFixed(2);
+      document.getElementById('resetDataRef').value = toIsoDate(new Date());
+      showToast('Saldo atual preenchido!');
+    }
+
+    function handleSaveSaldoConfig(e) {
+      e.preventDefault();
+      const payload = {
+        saldo_inicial: document.getElementById('cfgSaldoInicial').value,
+        data_saldo_inicial: document.getElementById('cfgDataSaldo').value
+      };
+
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => { STATE = res; setLoading(false); renderAll(); showToast('Saldo inicial atualizado!'); })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .saveConfig(payload);
+    }
+
+    function handleResetPlanilha(e) {
+      e.preventDefault();
+      const novoSaldo = parseFloat(document.getElementById('resetNovoSaldo').value) || 0;
+      const dataRef = document.getElementById('resetDataRef').value;
+      const limparLanc = document.getElementById('resetClearLanc').checked;
+      const resetSubs = document.getElementById('resetSubsMonth').checked;
+      const limparDeve = document.getElementById('resetClearDeve').checked;
+      const limparCx = document.getElementById('resetClearCx').checked;
+
+      const msg = `ATENÇÃO: Você está prestes a reiniciar a planilha CF-V01.\n\n` +
+        `• Novo Saldo Inicial: R$ ${novoSaldo.toFixed(2).replace('.', ',')}\n` +
+        `• Limpar Lançamentos: ${limparLanc ? 'SIM' : 'NÃO'}\n` +
+        `• Limpar Me Devem: ${limparDeve ? 'SIM' : 'NÃO'}\n` +
+        `• Limpar Caixinhas: ${limparCx ? 'SIM' : 'NÃO'}\n\n` +
+        `Suas Categorias e Ciclo Financeiro serão mantidos.\nDeseja continuar?`;
+
+      if (!confirm(msg)) return;
+
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => {
+          STATE = res;
+          setLoading(false);
+          document.getElementById('resetNovoSaldo').value = '';
+          renderAll();
+          showToast('Planilha reiniciada com sucesso!');
+        })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .resetPlanilhaComSaldo({
+          novoSaldoInicial: novoSaldo,
+          dataReferencia: dataRef,
+          limparLancamentos: limparLanc,
+          resetarMesAssinaturas: resetSubs,
+          limparMeDevem: limparDeve,
+          limparCaixinhas: limparCx
+        });
+    }
+
+    function handleSaveCicloConfig(e) {
+      e.preventDefault();
+      const payload = {
+        dia_inicio_ciclo: document.getElementById('cfgDiaCiclo').value,
+        meta_gasto_mensal: document.getElementById('cfgMetaMensal').value || 0,
+        cartao_nome: document.getElementById('cfgCartaoNome').value,
+        cartao_limite: document.getElementById('cfgCartaoLimite').value || 0,
+        cartao_dia_fechamento: document.getElementById('cfgCartaoFech').value,
+        cartao_dia_vencimento: document.getElementById('cfgCartaoVenc').value
+      };
+
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => { STATE = res; setLoading(false); renderAll(); showToast('Ciclo financeiro salvo!'); })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .saveConfig(payload);
+    }
+
+    function handleSaveCategoria(e) {
+      e.preventDefault();
+      const origTipo = document.getElementById('catOrigTipo').value || '';
+      const origNome = document.getElementById('catOrigNome').value || '';
+      const rows = [...document.querySelectorAll('#subcatRows .subcat-row')];
+      const subcategorias = rows.map(r => ({
+        id: r.dataset.subId || '',
+        nome: r.querySelector('.sub-name-input').value.trim(),
+        orcamento: r.querySelector('.sub-meta-input').value || 0
+      })).filter(x => x.nome);
+
+      if (!subcategorias.length) return alert('Informe ao menos uma subcategoria.');
+
+      const payload = {
+        originalTipo: origTipo,
+        originalCategoria: origNome,
+        tipo: document.getElementById('catTipo').value,
+        categoria: document.getElementById('catNome').value,
+        cor: document.getElementById('catCor').value,
+        ativo: true,
+        subcategorias
+      };
+
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => { STATE = res; setLoading(false); resetCatForm(); renderAll(); showToast('Categoria salva!'); })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .saveCategoria(payload);
+    }
+
+    function editCategoriaGroup(idx) {
+      const grp = GROUPED_CATEGORIES[idx];
+      if (!grp) return;
+      document.getElementById('catOrigTipo').value = grp.tipo;
+      document.getElementById('catOrigNome').value = grp.categoria;
+      document.getElementById('catTipo').value = grp.tipo;
+      document.getElementById('catNome').value = grp.categoria;
+      document.getElementById('catCor').value = grp.cor || '#10b981';
+
+      document.getElementById('subcatRows').innerHTML = '';
+      grp.subcategorias.forEach(s => addSubcatRow(s.nome, s.orcamento > 0 ? s.orcamento : '', s.id));
+
+      document.getElementById('catFormTitle').textContent = `Editando: ${grp.categoria}`;
+      document.getElementById('catSubmitBtn').textContent = 'Salvar Alterações da Categoria';
+      document.getElementById('catCancelBtn').style.display = 'inline-block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetCatForm() {
+      document.getElementById('catForm').reset();
+      document.getElementById('catOrigTipo').value = '';
+      document.getElementById('catOrigNome').value = '';
+      document.getElementById('catCor').value = '#10b981';
+      resetCatSubRows();
+      document.getElementById('catFormTitle').textContent = 'Criar Categoria & Subcategorias';
+      document.getElementById('catSubmitBtn').textContent = 'Salvar Categoria';
+      document.getElementById('catCancelBtn').style.display = 'none';
+    }
+
+    function handleDeleteCategoria(id) {
+      if (!confirm('Excluir esta subcategoria?')) return;
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => { STATE = res; setLoading(false); renderAll(); showToast('Subcategoria removida.'); })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .deleteCategoria(id);
+    }
+
+    function handleDeleteCategoriaGroup(idx) {
+      const grp = GROUPED_CATEGORIES[idx];
+      if (!grp) return;
+      if (!confirm(`Excluir a categoria "${grp.categoria}" e todas as suas ${grp.subcategorias.length} subcategoria(s)? (Lançamentos antigos não serão apagados.)`)) return;
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => { STATE = res; setLoading(false); resetCatForm(); renderAll(); showToast('Categoria excluída.'); })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .deleteCategoriaGroup(grp.tipo, grp.categoria);
+    }
+
+    /* ================= ATALHOS RÁPIDOS (CONFIGURAÇÕES & MODAL) ================= */
+
+    function onAtalhoTipoChange() {
+      const tipo = document.getElementById('atalhoTipo').value;
+      const formaSel = document.getElementById('atalhoForma');
+      const credOpt = formaSel.querySelector('option[value="Crédito"]');
+      if (tipo === 'Entrada') {
+        credOpt.disabled = true;
+        if (formaSel.value === 'Crédito') formaSel.value = 'Pix';
+      } else {
+        credOpt.disabled = false;
+      }
+      populateAtalhoCats();
+    }
+
+    function populateAtalhoCats(selectedCat, selectedSub) {
+      const tipo = document.getElementById('atalhoTipo').value || 'Saida';
+      const sel = document.getElementById('atalhoCategoria');
+      const prev = selectedCat || sel.value;
+      const cats = [...new Set(
+        (STATE.categorias || []).filter(c => c.tipo === tipo && c.ativo).map(c => c.categoria)
+      )].sort();
+      if (selectedCat && !cats.includes(selectedCat)) cats.unshift(selectedCat);
+      sel.innerHTML = cats.length
+        ? cats.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('')
+        : '<option value="Outros">Outros</option>';
+      if (prev && cats.includes(prev)) sel.value = prev;
+      populateAtalhoSubcats(selectedSub);
+    }
+
+    function populateAtalhoSubcats(selectedSub) {
+      const tipo = document.getElementById('atalhoTipo').value || 'Saida';
+      const cat = document.getElementById('atalhoCategoria').value;
+      const sel = document.getElementById('atalhoSubcategoria');
+      const subs = (STATE.categorias || [])
+        .filter(c => c.tipo === tipo && c.ativo && c.categoria === cat)
+        .map(c => c.subcategoria);
+      if (selectedSub && !subs.includes(selectedSub)) subs.unshift(selectedSub);
+      sel.innerHTML = subs.length
+        ? subs.map(s => `<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('')
+        : '<option value="Geral">Geral</option>';
+      if (selectedSub && subs.includes(selectedSub)) sel.value = selectedSub;
+    }
+
+    function renderAtalhos() {
+      const list = STATE.atalhos || [];
+      const container = document.getElementById('atalhosList');
+      if (!container) return;
+
+      if (!list.length) {
+        container.innerHTML = `<div class="empty-state">Nenhum atalho cadastrado ainda. Crie atalhos ao lado para preencher lançamentos frequentes em 1 toque.</div>`;
+        return;
+      }
+
+      container.innerHTML = `<div class="sub-list-cards">` + list.map(a => {
+        const color = getCategoryColor(a.categoria);
+        const isEntrada = a.tipo === 'Entrada';
+        const isCredit = a.formaPagamento === 'Crédito';
+        return `
+          <div class="sub-item">
+            <div class="sub-item-head">
+              <div class="sub-item-title">
+                <span class="tx-dot" style="background:${color}"></span>
+                <span>⚡ ${escHtml(a.nome)}</span>
+              </div>
+              <div class="sub-item-val ${isEntrada ? 'pos' : 'neg'}">
+                ${a.valor > 0 ? fmtBRL(a.valor) : '<span style="font-size:12px; color:var(--muted); font-weight:600;">Valor livre</span>'}
+              </div>
+            </div>
+            <div class="sub-item-badges">
+              <span class="badge ${isEntrada ? 'paid' : 'open'}">${escHtml(a.tipo)}</span>
+              <span class="badge">${escHtml(a.categoria)} › ${escHtml(a.subcategoria)}</span>
+              <span class="badge ${isCredit ? 'credit' : ''}">${escHtml(a.formaPagamento)}</span>
+              ${a.descricao && a.descricao !== a.nome ? `<span class="badge">${escHtml(a.descricao)}</span>` : ''}
+            </div>
+            <div class="sub-item-actions">
+              <button class="btn btn-sm" onclick="editAtalho('${escHtml(a.id)}')">Editar</button>
+              <button class="btn btn-danger btn-sm" onclick="handleDeleteAtalho('${escHtml(a.id)}')" title="Excluir">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('') + `</div>`;
+    }
+
+    function handleSaveAtalho(e) {
+      e.preventDefault();
+      const payload = {
+        id: document.getElementById('atalhoId').value || null,
+        nome: document.getElementById('atalhoNome').value,
+        tipo: document.getElementById('atalhoTipo').value,
+        valor: document.getElementById('atalhoValor').value || 0,
+        formaPagamento: document.getElementById('atalhoForma').value,
+        categoria: document.getElementById('atalhoCategoria').value,
+        subcategoria: document.getElementById('atalhoSubcategoria').value,
+        descricao: document.getElementById('atalhoDescricao').value
+      };
+
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => { STATE = res; setLoading(false); resetAtalhoForm(); renderAll(); showToast('Atalho salvo!'); })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .saveAtalho(payload);
+    }
+
+    function editAtalho(id) {
+      const a = (STATE.atalhos || []).find(x => x.id === id);
+      if (!a) return;
+      document.getElementById('atalhoId').value = a.id;
+      document.getElementById('atalhoNome').value = a.nome;
+      document.getElementById('atalhoTipo').value = a.tipo || 'Saida';
+      onAtalhoTipoChange();
+      document.getElementById('atalhoValor').value = a.valor > 0 ? a.valor : '';
+      document.getElementById('atalhoForma').value = a.formaPagamento || 'Pix';
+      populateAtalhoCats(a.categoria, a.subcategoria);
+      document.getElementById('atalhoDescricao').value = a.descricao || '';
+
+      document.getElementById('atalhoFormTitle').textContent = 'Editar Atalho';
+      document.getElementById('atalhoSubmitBtn').textContent = 'Salvar Alterações';
+      document.getElementById('atalhoCancelBtn').style.display = 'inline-block';
+    }
+
+    function resetAtalhoForm() {
+      document.getElementById('atalhoForm').reset();
+      document.getElementById('atalhoId').value = '';
+      document.getElementById('atalhoTipo').value = 'Saida';
+      onAtalhoTipoChange();
+      document.getElementById('atalhoFormTitle').textContent = 'Novo Atalho de Lançamento';
+      document.getElementById('atalhoSubmitBtn').textContent = 'Salvar Atalho';
+      document.getElementById('atalhoCancelBtn').style.display = 'none';
+    }
+
+    function handleDeleteAtalho(id) {
+      if (!confirm('Excluir este atalho?')) return;
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => { STATE = res; setLoading(false); resetAtalhoForm(); renderAll(); showToast('Atalho removido.'); })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .deleteAtalho(id);
+    }
+
+    function renderTxShortcuts(activeId) {
+      const box = document.getElementById('txShortcutsBox');
+      const wrap = document.getElementById('txShortcutsWrap');
+      const list = STATE.atalhos || [];
+
+      if (isEditingTx()) {
+        box.style.display = 'none';
+        return;
+      }
+
+      box.style.display = 'flex';
+      if (!list.length) {
+        wrap.innerHTML = `<span style="font-size:12px; color:var(--muted);">Nenhum atalho configurado ainda. Clique em <strong>Gerenciar</strong> para criar.</span>`;
+        return;
+      }
+
+      wrap.innerHTML = list.map(a => {
+        const color = getCategoryColor(a.categoria);
+        const isActive = activeId && activeId === a.id;
+        const metaParts = [];
+        if (a.valor > 0) metaParts.push(fmtBRLRaw(a.valor));
+        metaParts.push(a.formaPagamento);
+        return `
+          <button type="button" class="shortcut-chip ${isActive ? 'active' : ''}" onclick="applyTxShortcut('${escHtml(a.id)}')">
+            <span style="width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0;"></span>
+            <span>${escHtml(a.nome)}</span>
+            <span class="shortcut-chip-meta">${escHtml(metaParts.join(' • '))}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function applyTxShortcut(id) {
+      const a = (STATE.atalhos || []).find(x => x.id === id);
+      if (!a) return;
+      setTxType(a.tipo || 'Saida', a.categoria, a.subcategoria);
+      document.getElementById('txForma').value = a.formaPagamento || 'Pix';
+      if (a.valor > 0) {
+        document.getElementById('txValor').value = Number(a.valor).toFixed(2);
+      }
+      document.getElementById('txDescricao').value = a.descricao || a.nome;
+      onFormaChange();
+      renderTxShortcuts(id);
+      showToast(`Atalho "${a.nome}" aplicado!`);
+    }
+
+    function goToAtalhosConfig() {
+      closeTxModal();
+      switchView('config');
+      switchConfigSubtab('atalhos');
+    }
+
+    /* ================= MODAL NOVO / EDITAR LANÇAMENTO ================= */
+
+    function isEditingTx() {
+      return Boolean(document.getElementById('txEditId').value);
+    }
+
+    function openTxModal() {
+      document.getElementById('txForm').reset();
+      document.getElementById('txEditId').value = '';
+      document.getElementById('txEditTotalParcelas').value = '1';
+      document.getElementById('txEditParcelaAtual').value = '1';
+      document.getElementById('txEditApplyGroup').checked = false;
+      document.getElementById('txEditGroupField').style.display = 'none';
+      document.getElementById('txEditFaturaField').style.display = 'none';
+      document.getElementById('txEditStatusField').style.display = 'none';
+      setTxFieldsDisabledForGroup(false);
+
+      document.getElementById('txModalTitle').textContent = 'Novo Lançamento';
+      document.getElementById('txSubmitBtn').textContent = 'Registrar Lançamento';
+      document.getElementById('txData').value = toIsoDate(new Date());
+      setCreditValueMode('total');
+      setTxType('Saida');
+      onFormaChange();
+      renderTxShortcuts(null);
+      document.getElementById('txModal').classList.add('open');
+    }
+
+    function openEditTxModal(id) {
+      const tx = (STATE.lancamentos || []).find(t => t.id === id);
+      if (!tx) return;
+
+      document.getElementById('txForm').reset();
+      document.getElementById('txEditId').value = tx.id;
+      document.getElementById('txShortcutsBox').style.display = 'none';
+      document.getElementById('txEditTotalParcelas').value = String(tx.totalParcelas || 1);
+      document.getElementById('txEditParcelaAtual').value = String(tx.parcelaAtual || 1);
+      document.getElementById('txEditApplyGroup').checked = false;
+      setTxFieldsDisabledForGroup(false);
+
+      const isParcelado = (Number(tx.totalParcelas) || 1) > 1;
+      document.getElementById('txEditGroupField').style.display = isParcelado ? 'flex' : 'none';
+      if (isParcelado) {
+        document.getElementById('txEditGroupLabel').textContent =
+          `Aplicar alteração em todas as ${tx.totalParcelas} parcelas desta compra`;
+      }
+
+      document.getElementById('txModalTitle').textContent = isParcelado
+        ? `Editar Lançamento (Parcela ${tx.parcelaAtual}/${tx.totalParcelas})`
+        : 'Editar Lançamento';
+      document.getElementById('txSubmitBtn').textContent = 'Salvar Alterações';
+
+      setCreditValueMode('total');
+      setTxType(tx.tipo, tx.categoria, tx.subcategoria);
+      document.getElementById('txData').value = tx.dataCompra || toIsoDate(new Date());
+      document.getElementById('txForma').value = tx.formaPagamento || 'Pix';
+      document.getElementById('txValor').value = Number(tx.valor || 0).toFixed(2);
+      document.getElementById('txDescricao').value = tx.descricao || '';
+      document.getElementById('txEditFaturaComp').value = tx.faturaCompetencia || '';
+      document.getElementById('txEditStatus').value = tx.status === 'Fatura Paga' ? 'Fatura Paga' : 'Fatura Aberta';
+
+      onFormaChange();
+      document.getElementById('txModal').classList.add('open');
+    }
+
+    function setTxFieldsDisabledForGroup(disabled) {
+      document.getElementById('btnTypeSaida').disabled = disabled;
+      document.getElementById('btnTypeEntrada').disabled = disabled;
+      document.getElementById('txData').disabled = disabled;
+      document.getElementById('txForma').disabled = disabled;
+      document.getElementById('txEditFaturaComp').disabled = disabled;
+      document.getElementById('txEditStatus').disabled = disabled;
+    }
+
+    function onEditGroupToggle() {
+      const applyGroup = document.getElementById('txEditApplyGroup').checked;
+      setTxFieldsDisabledForGroup(applyGroup);
+      updateValorLabel();
+    }
+
+    function closeTxModal() {
+      document.getElementById('txModal').classList.remove('open');
+    }
+
+    function setTxType(tipo, preserveCat, preserveSub) {
+      CURRENT_TX_TYPE = tipo;
+      document.getElementById('btnTypeSaida').className = 'type-opt' + (tipo === 'Saida' ? ' active-saida' : '');
+      document.getElementById('btnTypeEntrada').className = 'type-opt' + (tipo === 'Entrada' ? ' active-entrada' : '');
+
+      const formaSel = document.getElementById('txForma');
+      const credOpt = formaSel.querySelector('option[value="Crédito"]');
+      if (tipo === 'Entrada') {
+        credOpt.disabled = true;
+        if (formaSel.value === 'Crédito') formaSel.value = 'Pix';
+      } else {
+        credOpt.disabled = false;
+      }
+
+      populateModalCategories(preserveCat, preserveSub);
+      onFormaChange();
+    }
+
+    function setCreditValueMode(mode) {
+      CREDIT_VALUE_MODE = mode === 'parcela' ? 'parcela' : 'total';
+      document.getElementById('btnModeTotal').className = 'type-opt' + (CREDIT_VALUE_MODE === 'total' ? ' active-credit' : '');
+      document.getElementById('btnModeParcela').className = 'type-opt' + (CREDIT_VALUE_MODE === 'parcela' ? ' active-credit' : '');
+      updateValorLabel();
+      updateCreditPreview();
+    }
+
+    function updateValorLabel() {
+      const editing = isEditingTx();
+      const applyGroup = editing && document.getElementById('txEditApplyGroup').checked;
+      if (editing) {
+        const totalParc = parseInt(document.getElementById('txEditTotalParcelas').value, 10) || 1;
+        document.getElementById('txValorLabel').textContent =
+          (totalParc > 1 || applyGroup) ? 'Valor da Parcela (R$)' : 'Valor (R$)';
+        return;
+      }
+      const isCredit = CURRENT_TX_TYPE === 'Saida' && document.getElementById('txForma').value === 'Crédito';
+      document.getElementById('txValorLabel').textContent =
+        (isCredit && CREDIT_VALUE_MODE === 'parcela') ? 'Valor da Parcela (R$)' : 'Valor Total (R$)';
+    }
+
+    function populateModalCategories(selectedCat, selectedSub) {
+      const sel = document.getElementById('txCategoria');
+      const cats = [...new Set(
+        STATE.categorias.filter(c => c.tipo === CURRENT_TX_TYPE && c.ativo).map(c => c.categoria)
+      )].sort();
+
+      if (selectedCat && !cats.includes(selectedCat)) {
+        cats.unshift(selectedCat);
+      }
+
+      sel.innerHTML = cats.length
+        ? cats.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('')
+        : '<option value="Outros">Outros</option>';
+      if (selectedCat) sel.value = selectedCat;
+      populateSubcategories(selectedSub);
+    }
+
+    function populateSubcategories(selectedSub) {
+      const cat = document.getElementById('txCategoria').value;
+      const sel = document.getElementById('txSubcategoria');
+      const subs = STATE.categorias
+        .filter(c => c.tipo === CURRENT_TX_TYPE && c.ativo && c.categoria === cat)
+        .map(c => c.subcategoria);
+
+      if (selectedSub && !subs.includes(selectedSub)) {
+        subs.unshift(selectedSub);
+      }
+
+      sel.innerHTML = subs.length
+        ? subs.map(s => `<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('')
+        : '<option value="Geral">Geral</option>';
+      if (selectedSub) sel.value = selectedSub;
+    }
+
+    function onTxDateChange() {
+      if (isEditingTx()) {
+        const isCredit = CURRENT_TX_TYPE === 'Saida' && document.getElementById('txForma').value === 'Crédito';
+        const dateVal = document.getElementById('txData').value;
+        if (isCredit && dateVal) {
+          const fech = Number(STATE.config.cartao_dia_fechamento) || 20;
+          const venc = Number(STATE.config.cartao_dia_vencimento) || 28;
+          document.getElementById('txEditFaturaComp').value = calcCompetencia(dateVal, fech, venc, 0);
+        }
+        return;
+      }
+      updateCreditPreview();
+    }
+
+    function onFormaChange() {
+      const editing = isEditingTx();
+      const isCredit = CURRENT_TX_TYPE === 'Saida' && document.getElementById('txForma').value === 'Crédito';
+
+      if (editing) {
+        document.getElementById('creditModeField').style.display = 'none';
+        document.getElementById('parcelasField').style.display = 'none';
+        document.getElementById('creditPreview').style.display = 'none';
+        document.getElementById('txEditFaturaField').style.display = isCredit ? 'flex' : 'none';
+        document.getElementById('txEditStatusField').style.display = isCredit ? 'flex' : 'none';
+        if (isCredit && !document.getElementById('txEditFaturaComp').value) {
+          const dateVal = document.getElementById('txData').value;
+          if (dateVal) {
+            const fech = Number(STATE.config.cartao_dia_fechamento) || 20;
+            const venc = Number(STATE.config.cartao_dia_vencimento) || 28;
+            document.getElementById('txEditFaturaComp').value = calcCompetencia(dateVal, fech, venc, 0);
+          }
+        }
+        updateValorLabel();
+        return;
+      }
+
+      document.getElementById('txEditFaturaField').style.display = 'none';
+      document.getElementById('txEditStatusField').style.display = 'none';
+      document.getElementById('creditModeField').style.display = isCredit ? 'flex' : 'none';
+      document.getElementById('parcelasField').style.display = isCredit ? 'flex' : 'none';
+      if (!isCredit) {
+        document.getElementById('txParcelas').value = '1';
+        setCreditValueMode('total');
+      } else {
+        updateValorLabel();
+      }
+      updateCreditPreview();
+    }
+
+    function updateCreditPreview() {
+      const box = document.getElementById('creditPreview');
+      if (isEditingTx()) { box.style.display = 'none'; return; }
+      const isCredit = CURRENT_TX_TYPE === 'Saida' && document.getElementById('txForma').value === 'Crédito';
+      if (!isCredit) { box.style.display = 'none'; return; }
+
+      const dateVal = document.getElementById('txData').value;
+      const valor = parseFloat(document.getElementById('txValor').value) || 0;
+      const parcelas = parseInt(document.getElementById('txParcelas').value, 10) || 1;
+      if (!dateVal) { box.style.display = 'none'; return; }
+
+      const fech = Number(STATE.config.cartao_dia_fechamento) || 20;
+      const venc = Number(STATE.config.cartao_dia_vencimento) || 28;
+      const firstComp = calcCompetencia(dateVal, fech, venc, 0);
+      const lastComp = calcCompetencia(dateVal, fech, venc, parcelas - 1);
+      const curInvMonth = getCurrentInvoiceMonth();
+      const destinoLabel = firstComp > curInvMonth ? 'Fatura Futura' : 'Fatura Atual';
+
+      const parcelaVal = CREDIT_VALUE_MODE === 'parcela' ? valor : (valor / parcelas);
+      const totalVal = CREDIT_VALUE_MODE === 'parcela' ? (valor * parcelas) : valor;
+
+      box.style.display = 'block';
+      box.innerHTML = parcelas === 1
+        ? `💳 <strong>${fmtBRLRaw(totalVal)}</strong> entra em <strong>${destinoLabel} (${formatMonthSlash(firstComp)})</strong> • fechamento dia ${fech}, vencimento dia ${venc}.`
+        : `💳 <strong>${parcelas}x de ${fmtBRLRaw(parcelaVal)}</strong> (Total: <strong>${fmtBRLRaw(totalVal)}</strong>)<br>Inicia em <strong>${destinoLabel} (${formatMonthSlash(firstComp)})</strong> até <strong>${formatMonthSlash(lastComp)}</strong>.`;
+    }
+
+    function handleAddLancamento(e) {
+      e.preventDefault();
+      const editId = document.getElementById('txEditId').value;
+
+      if (editId) {
+        const updatePayload = {
+          id: editId,
+          dataCompra: document.getElementById('txData').value,
+          tipo: CURRENT_TX_TYPE,
+          categoria: document.getElementById('txCategoria').value,
+          subcategoria: document.getElementById('txSubcategoria').value,
+          descricao: document.getElementById('txDescricao').value,
+          valor: document.getElementById('txValor').value,
+          formaPagamento: document.getElementById('txForma').value,
+          faturaCompetencia: document.getElementById('txEditFaturaComp').value,
+          status: document.getElementById('txEditStatus').value,
+          updateGroup: document.getElementById('txEditApplyGroup').checked
+        };
+
+        closeTxModal();
+        setLoading(true);
+        google.script.run
+          .withSuccessHandler(res => { STATE = res; setLoading(false); renderAll(); showToast('Lançamento atualizado!'); })
+          .withFailureHandler(err => { setLoading(false); alert(err.message); })
+          .updateLancamento(updatePayload);
+        return;
+      }
+
+      const payload = {
+        dataCompra: document.getElementById('txData').value,
+        tipo: CURRENT_TX_TYPE,
+        categoria: document.getElementById('txCategoria').value,
+        subcategoria: document.getElementById('txSubcategoria').value,
+        descricao: document.getElementById('txDescricao').value,
+        valor: document.getElementById('txValor').value,
+        formaPagamento: document.getElementById('txForma').value,
+        parcelas: document.getElementById('txParcelas').value,
+        modoValorCredito: CREDIT_VALUE_MODE
+      };
+
+      closeTxModal();
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => { STATE = res; setLoading(false); renderAll(); showToast('Lançamento registrado!'); })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .addLancamento(payload);
+    }
+
+    function handleDeleteTx(id, totalParcelas) {
+      let deleteGroup = false;
+      if (totalParcelas > 1) {
+        const resp = confirm('Este lançamento é parcelado.\n\nOK = excluir TODAS as parcelas\nCANCELAR = escolher excluir apenas esta parcela.');
+        deleteGroup = resp;
+        if (!resp && !confirm('Confirmar exclusão apenas desta parcela?')) return;
+      } else {
+        if (!confirm('Deseja excluir este lançamento?')) return;
+      }
+
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(res => { STATE = res; setLoading(false); renderAll(); showToast('Lançamento excluído.'); })
+        .withFailureHandler(err => { setLoading(false); alert(err.message); })
+        .deleteLancamento(id, deleteGroup);
+    }
+
+    /* ================= HELPERS ================= */
+
+    function calcCompetencia(isoDate, diaFech, diaVenc, offsetParcela) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      let shift = 0;
+      if (d >= diaFech) shift += 1;
+      if (diaVenc < diaFech) shift += 1;
+      shift += offsetParcela;
+      const total = (y * 12 + (m - 1)) + shift;
+      return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+    }
+
+    function addMonthsYm(ym, delta) {
+      const [y, m] = ym.split('-').map(Number);
+      const total = (y * 12 + (m - 1)) + delta;
+      return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+    }
+
+    function getCategoryColor(catName) {
+      const found = STATE.categorias.find(c => c.categoria === catName);
+      return found ? found.cor : '#10b981';
+    }
+
+    function sumBy(arr, key) {
+      return arr.reduce((acc, item) => acc + (Number(item[key]) || 0), 0);
+    }
+
+    function fmtBRLRaw(v) {
+      return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function fmtBRL(v) {
+      if (HIDE_VALUES) return 'R$ •••••';
+      return fmtBRLRaw(v);
+    }
+
+    function toIsoDate(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatBrDate(iso) {
+      if (!iso) return '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatBrDateLong(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function formatMonthSlash(ym) {
+      if (!ym) return '';
+      const [y, m] = ym.split('-').map(Number);
+      const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+      return `${meses[m - 1] || m}/${y}`;
+    }
+
+    function escHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+  </script>
+</body>
+</html>
